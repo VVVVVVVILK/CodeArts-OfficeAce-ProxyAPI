@@ -1,0 +1,6 @@
+/config.json
+/auths/
+/data/
+*.log
+/codearts2api
+/codearts2api.exe

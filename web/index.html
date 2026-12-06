@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CodeArts / OfficeAce ProxyAPI</title>
+<style>
+:root{
+  --bg:#171629;
+  --window:#242239;
+  --window-bar:#302d47;
+  --paper:#fff7df;
+  --text:#f7f1ff;
+  --muted:#aaa4bc;
+  --ink:#171629;
+  --purple:#b7a0ff;
+  --mint:#a8f0c6;
+  --orange:#ffad75;
+  --pink:#ff91bd;
+  --yellow:#ffe57f;
+  --line:#4c4967;
+  --shadow:#0d0c16;
+  --input-bg:#1b192e;
+  --code-bg:#141323;
+}
+.light{
+  --bg:#ece5d5;
+  --window:#fff7df;
+  --window-bar:#ddd2c1;
+  --text:#27233a;
+  --muted:#6c6477;
+  --line:#837b91;
+  --shadow:#c1b6a6;
+  --input-bg:#f6eedb;
+  --code-bg:#efe6d2;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Courier New","PingFang SC",monospace;
+  background-image:linear-gradient(rgba(183,160,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(183,160,255,.045) 1px,transparent 1px);
+  background-size:24px 24px;
+  transition:background .2s,color .2s;
+  min-height:100vh;
+}
+.light{
+  background-image:linear-gradient(rgba(39,35,58,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(39,35,58,.06) 1px,transparent 1px);
+}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+
+.wrap{width:min(1240px,calc(100% - 36px));margin:0 auto}
+
+/* Header */
+.header{
+  position:sticky;top:0;z-index:40;
+  background:var(--bg);
+  border-bottom:2px solid var(--line);
+}
+.nav{
+  min-height:68px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  flex-wrap:wrap;padding:8px 0;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  font-weight:900;font-size:13px;letter-spacing:.02em;white-space:nowrap;
+}
+.pixel-logo{
+  width:22px;height:22px;background:var(--mint);display:inline-block;flex-shrink:0;
+  box-shadow:4px 0 var(--mint),-4px 0 var(--mint),0 4px var(--mint),0 -4px var(--mint),8px 8px var(--pink);
+  margin:4px 8px 4px 4px;
+}
+.brand span{color:var(--mint)}
+.light .brand span{color:#2c7a56}
+.navlinks{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700}
+.navlinks button{
+  border:2px solid transparent;background:transparent;color:var(--text);
+  padding:7px 10px;letter-spacing:.02em;transition:.12s;
+}
+.navlinks button:hover{color:var(--mint);text-decoration:underline;text-underline-offset:5px}
+.light .navlinks button:hover{color:#5e43b5}
+.navlinks button.active{
+  border-color:var(--purple);background:var(--purple);color:var(--ink);
+  box-shadow:3px 3px 0 var(--pink);text-decoration:none;
+}
+.header-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.theme-btn{
+  border:2px solid var(--line);background:var(--window);color:var(--text);
+  padding:7px 11px;font-size:11px;font-weight:700;
+  box-shadow:3px 3px 0 var(--line);transition:.12s;
+}
+.theme-btn:hover{border-color:var(--mint);transform:translate(1px,1px);box-shadow:2px 2px 0 var(--line)}
+
+/* Status Banner */
+.subbar{
+  padding:16px 0 6px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.terminal-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  border:2px solid var(--mint);color:var(--mint);
+  padding:6px 12px;font-size:11px;font-weight:900;letter-spacing:.04em;
+  background:rgba(168,240,198,.06);
+}
+.light .terminal-tag{border-color:#2c7a56;color:#2c7a56;background:rgba(44,122,86,.08)}
+.status-live{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.status-dot{
+  width:10px;height:10px;background:var(--mint);display:inline-block;
+  box-shadow:0 0 0 3px rgba(168,240,198,.18);
+  animation:blink 1.4s steps(1) infinite;
+}
+.light .status-dot{background:#2ea86f}
+@keyframes blink{50%{opacity:.35}}
+
+/* Pixel Window */
+.window{
+  border:2px solid var(--line);
+  background:var(--window);
+  box-shadow:7px 7px 0 var(--shadow);
+  margin-bottom:22px;
+}
+.window-bar{
+  min-height:36px;border-bottom:2px solid var(--line);
+  padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:11px;font-weight:900;letter-spacing:.03em;
+  background:var(--window-bar);
+}
+.window-controls{display:flex;gap:6px;flex-shrink:0}
+.window-controls i{width:10px;height:10px;background:var(--pink);display:block}
+.window-controls i:nth-child(2){background:var(--orange)}
+.window-controls i:nth-child(3){background:var(--mint)}
+.window-body{padding:18px}
+
+/* Pixel Buttons */
+.pixel-btn{
+  border:2px solid var(--ink);
+  background:var(--mint);color:var(--ink);
+  padding:9px 15px;box-shadow:5px 5px 0 var(--purple);
+  font-weight:900;font-size:11px;letter-spacing:.02em;
+  display:inline-flex;align-items:center;gap:7px;
+  transition:transform .08s,box-shadow .08s;white-space:nowrap;
+}
+.pixel-btn:hover:not(:disabled){transform:translate(3px,3px);box-shadow:2px 2px 0 var(--purple)}
+.pixel-btn:disabled{opacity:.5;cursor:not-allowed}
+.pixel-btn.alt{background:var(--window);color:var(--text);border-color:var(--line);box-shadow:5px 5px 0 var(--pink)}
+.pixel-btn.alt:hover:not(:disabled){box-shadow:2px 2px 0 var(--pink)}
+.pixel-btn.purple{background:var(--purple);color:var(--ink);box-shadow:5px 5px 0 var(--pink)}
+.pixel-btn.purple:hover:not(:disabled){box-shadow:2px 2px 0 var(--pink)}
+.pixel-btn.orange{background:var(--orange);color:var(--ink);box-shadow:5px 5px 0 var(--purple)}
+.pixel-btn.pink{background:var(--pink);color:var(--ink);box-shadow:5px 5px 0 var(--purple)}
+.pixel-btn.sm{padding:5px 9px;font-size:10px;box-shadow:3px 3px 0 var(--purple)}
+.pixel-btn.sm:hover:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--purple)}
+.pixel-btn.sm.alt{box-shadow:3px 3px 0 var(--line)}
+.pixel-btn.sm.pink{box-shadow:3px 3px 0 var(--ink)}
+
+/* Filters & Tags */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filter{
+  border:2px solid var(--line);background:var(--window);color:var(--text);
+  padding:7px 12px;font-size:11px;font-weight:900;letter-spacing:.03em;
+}
+.filter:hover{border-color:var(--purple)}
+.filter.active{background:var(--purple);color:var(--ink);border-color:var(--purple);box-shadow:3px 3px 0 var(--pink)}
+
+.tag{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:900;letter-spacing:.02em;
+  border:1px solid var(--line);padding:3px 7px;
+}
+.tag.mint{border-color:var(--mint);color:var(--mint)}
+.light .tag.mint{border-color:#2c7a56;color:#2c7a56;background:rgba(44,122,86,.08)}
+.tag.purple{border-color:var(--purple);color:var(--purple)}
+.light .tag.purple{border-color:#6343c2;color:#6343c2;background:rgba(99,67,194,.08)}
+.tag.orange{border-color:var(--orange);color:var(--orange)}
+.light .tag.orange{border-color:#c25d1d;color:#c25d1d;background:rgba(194,93,29,.08)}
+.tag.pink{border-color:var(--pink);color:var(--pink)}
+.light .tag.pink{border-color:#c4336d;color:#c4336d;background:rgba(196,51,109,.08)}
+.tag.yellow{border-color:var(--yellow);color:var(--yellow)}
+.light .tag.yellow{border-color:#9e7700;color:#9e7700;background:rgba(158,119,0,.1)}
+
+/* Pixel Progress Bar */
+.bar-wrap{display:flex;flex-direction:column;gap:4px}
+.bar-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-weight:700}
+.bar{height:15px;border:2px solid var(--ink);padding:2px;background:var(--code-bg)}
+.bar i{height:100%;display:block;background:var(--mint);width:0%;transition:width .25s}
+.bar.purple i{background:var(--purple)}
+.bar.orange i{background:var(--orange)}
+.bar.pink i{background:var(--pink)}
+.bar.yellow i{background:var(--yellow)}
+
+/* Layout grids */
+.main{padding:14px 0 46px}
+.page{display:none}
+.page.active{display:block}
+.section-head{
+  display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.section-head h2{font-size:clamp(24px,3.2vw,34px);margin:0;letter-spacing:-.02em;font-weight:900}
+.section-head h2 span{color:var(--pink)}
+.section-head p{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.stat-big{font-size:32px;font-weight:900;letter-spacing:-.03em;margin:4px 0 8px}
+.stat-row{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.stat-row:last-child{border-bottom:none}
+
+/* Toolbar */
+.toolbar{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* Account cards */
+.acc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.acc-card{
+  border:2px solid var(--line);background:var(--window);
+  box-shadow:6px 6px 0 var(--shadow);transition:.15s;
+}
+.acc-card:hover{border-color:var(--purple)}
+.acc-card-head{
+  padding:8px 12px;border-bottom:2px solid var(--line);background:var(--window-bar);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.acc-card-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900}
+.acc-card-body{padding:14px;display:flex;flex-direction:column;gap:10px}
+.acc-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.acc-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--line)}
+.acc-err{font-size:10px;color:var(--pink);background:rgba(255,145,189,.08);border:1px solid var(--pink);padding:6px 8px;word-break:break-all}
+.light .acc-err{color:#b0205a}
+
+/* Tables */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:var(--window-bar);font-weight:900;letter-spacing:.03em;font-size:10px;white-space:nowrap}
+tr:hover td{background:rgba(183,160,255,.06)}
+
+/* Forms */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:11px;font-weight:900;letter-spacing:.02em;color:var(--muted)}
+.input,.select,.textarea{
+  width:100%;border:2px solid var(--line);background:var(--input-bg);color:var(--text);
+  padding:9px 11px;font-size:12px;outline:none;
+}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--mint)}
+.textarea{min-height:110px;resize:vertical;line-height:1.5}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.check-row{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer}
+.check-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--purple)}
+
+/* Terminal Logs */
+.term-box{
+  background:var(--code-bg);border:2px solid var(--line);
+  padding:12px;height:460px;overflow-y:auto;
+  font-size:11px;line-height:1.65;
+}
+.log-line{display:flex;gap:8px;padding:2px 0;border-bottom:1px solid rgba(76,73,103,.25);word-break:break-word}
+.log-time{color:var(--muted);flex-shrink:0}
+.log-lv{font-weight:900;width:54px;flex-shrink:0}
+.log-lv.INFO{color:var(--mint)}
+.light .log-lv.INFO{color:#2c7a56}
+.log-lv.WARN{color:var(--orange)}
+.light .log-lv.WARN{color:#b85a16}
+.log-lv.ERROR{color:var(--pink)}
+.light .log-lv.ERROR{color:#c42764}
+.log-lv.DEBUG{color:var(--purple)}
+.log-mod{color:var(--purple);font-weight:700;flex-shrink:0}
+.light .log-mod{color:#5e43b5}
+
+/* Modal & Auth Overlay */
+.overlay{
+  position:fixed;inset:0;z-index:80;
+  background:rgba(13,12,22,.82);
+  display:none;align-items:center;justify-content:center;padding:18px;
+}
+.overlay.open{display:flex}
+.modal{width:min(660px,100%);max-height:90vh;overflow-y:auto}
+.modal.sm{width:min(440px,100%)}
+.tabs{display:flex;gap:8px;margin-bottom:14px;border-bottom:2px solid var(--line);padding-bottom:10px}
+.tab-btn{
+  border:2px solid var(--line);background:var(--window);color:var(--text);
+  padding:7px 12px;font-size:11px;font-weight:900;
+}
+.tab-btn.active{background:var(--mint);color:var(--ink);border-color:var(--ink);box-shadow:3px 3px 0 var(--purple)}
+.oauth-box{
+  border:2px dashed var(--mint);background:var(--code-bg);padding:12px;margin-top:10px;
+  font-size:11px;line-height:1.7;word-break:break-all;
+}
+
+/* Toast */
+.toast-box{
+  position:fixed;right:20px;bottom:20px;z-index:120;
+  display:flex;flex-direction:column;gap:8px;max-width:380px;
+}
+.toast{
+  border:2px solid var(--ink);background:var(--mint);color:var(--ink);
+  padding:10px 14px;font-size:11px;font-weight:900;
+  box-shadow:5px 5px 0 var(--purple);
+}
+.toast.err{background:var(--pink);box-shadow:5px 5px 0 var(--ink)}
+.toast.warn{background:var(--orange)}
+
+/* Footer */
+.footer{
+  padding:20px 0;border-top:2px solid var(--line);
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-size:10px;color:var(--muted);
+}
+.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}
+.mono-box{
+  background:var(--code-bg);border:1px solid var(--line);padding:6px 10px;
+  font-size:11px;display:inline-flex;align-items:center;gap:8px;
+}
+
+@media(max-width:960px){
+  .grid-3{grid-template-columns:1fr}
+  .grid-2,.acc-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .wrap{width:calc(100% - 22px)}
+  .acc-metrics,.form-grid{grid-template-columns:1fr}
+  .navlinks{width:100%}
+  .brand{font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="wrap nav">
+    <a class="brand" href="#overview" onclick="switchTab('overview');return false;">
+      <i class="pixel-logo"></i>
+      <span>CodeArts / OfficeAce ProxyAPI</span>
+    </a>
+    <nav class="navlinks" id="navLinks">
+      <button data-tab="overview" class="active">系统概览</button>
+      <button data-tab="accounts">账号管理</button>
+      <button data-tab="models">模型列表</button>
+      <button data-tab="keys">API 密钥</button>
+      <button data-tab="logs">运行日志</button>
+      <button data-tab="settings">系统设置</button>
+    </nav>
+    <div class="header-tools">
+      <button class="theme-btn" id="themeToggle">☀ 浅色模式</button>
+      <button class="theme-btn" onclick="openPasswordModal()">修改密码</button>
+      <button class="theme-btn" onclick="doLogout()">退出登录</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap subbar">
+  <span class="terminal-tag">&gt; 网关运行中</span>
+  <div class="status-live">
+    <i class="status-dot"></i>
+    <span id="liveStatusText">正在连接网关...</span>
+    <span class="tag purple" id="verTag">v1.0.0</span>
+  </div>
+</div>
+
+<main class="wrap main">
+  <!-- 系统概览 -->
+  <section class="page active" id="page-overview">
+    <div class="section-head">
+      <div>
+        <h2>系统<span>概览</span></h2>
+        <p>CodeArts + OfficeAce 双渠道多账号反代网关</p>
+      </div>
+      <div class="actions">
+        <button class="pixel-btn sm" onclick="loadOverview()">刷新数据</button>
+        <button class="pixel-btn sm purple" onclick="runCheckinAll()">一键签到</button>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="window">
+        <div class="window-bar"><span>CodeArts 账号池</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+        <div class="window-body" id="ovCodeArts"></div>
+      </div>
+      <div class="window">
+        <div class="window-bar"><span>OfficeAce 账号池</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+        <div class="window-body" id="ovOfficeAce"></div>
+      </div>
+      <div class="window">
+        <div class="window-bar"><span>网关运行指标</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+        <div class="window-body" id="ovGateway"></div>
+      </div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>接口地址一览</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body" id="ovEndpoints" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"></div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>近期积分异动</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body table-wrap" id="ovChanges"></div>
+    </div>
+  </section>
+
+  <!-- 账号管理 -->
+  <section class="page" id="page-accounts">
+    <div class="section-head">
+      <div>
+        <h2>账号<span>管理</span></h2>
+        <p>OAuth 授权登录 · 并发槽位监控 (0/3) · 每日自动签到</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" id="accChannelFilters">
+        <button class="filter active" data-ch="all">[ 全部 ]</button>
+        <button class="filter" data-ch="codearts">[ CodeArts ]</button>
+        <button class="filter" data-ch="officeace">[ OfficeAce ]</button>
+      </div>
+      <div class="actions">
+        <button class="pixel-btn" onclick="openAddAccountModal()">+ 添加账号</button>
+        <button class="pixel-btn alt" onclick="openTransferModal()">导入 / 导出</button>
+        <button class="pixel-btn purple" onclick="runCheckinAll()">全池签到</button>
+        <button class="pixel-btn orange" onclick="refreshAllBalances()">刷新全部余额</button>
+      </div>
+    </div>
+
+    <div class="toolbar" id="bulkBar" style="display:none;padding:10px 14px;border:2px solid var(--purple);background:var(--window)">
+      <span id="bulkCount" style="font-size:11px;font-weight:900">已勾选 0 个账号</span>
+      <div class="actions">
+        <button class="pixel-btn sm" onclick="batchAccounts('enable')">批量启用</button>
+        <button class="pixel-btn sm orange" onclick="batchAccounts('disable')">批量停用</button>
+        <button class="pixel-btn sm alt" onclick="exportSelectedAccounts()">导出已选</button>
+        <button class="pixel-btn sm pink" onclick="batchAccounts('delete')">批量删除</button>
+      </div>
+    </div>
+
+    <div class="acc-grid" id="accountsGrid"></div>
+  </section>
+
+  <!-- 模型列表 -->
+  <section class="page" id="page-models">
+    <div class="section-head">
+      <div>
+        <h2>模型<span>列表</span></h2>
+        <p>实时同步模型目录 · 积分消耗倍率 · 路由别名规则</p>
+      </div>
+      <div class="actions">
+        <button class="pixel-btn" onclick="refreshModels()">刷新模型目录</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" id="modelChannelFilters">
+        <button class="filter active" data-ch="all">[ 全部 ]</button>
+        <button class="filter" data-ch="codearts">[ CodeArts ]</button>
+        <button class="filter" data-ch="officeace">[ OfficeAce ]</button>
+      </div>
+      <div class="actions" id="modelSyncBadges"></div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>模型目录一览</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body table-wrap" id="modelsTable"></div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>模型路由与别名规则</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>模型命名暴露模式</label>
+            <select class="select" id="routePrefixMode">
+              <option value="prefixed">仅带渠道前缀（推荐：CodeArts/xxx 与 OfficeAce/xxx）</option>
+              <option value="bare">仅裸模型名（不带渠道前缀）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>已禁用模型（逗号分隔，或直接点击上方表格切换）</label>
+            <input class="input" id="routeDisabledInput" placeholder="CodeArts/GLM-5.1, OfficeAce/glm-5.1">
+          </div>
+        </div>
+        <div class="field">
+          <label>模型别名映射（每行一条：别名 = 目标模型1, 目标模型2）</label>
+          <textarea class="textarea" id="routeAliasesInput" placeholder="gpt-4o = CodeArts/deepseek-v4.1-flash, OfficeAce/glm-5.3&#10;claude-sonnet = CodeArts/GLM-5.2"></textarea>
+        </div>
+        <button class="pixel-btn" onclick="saveRouting()">保存路由规则</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- API 密钥 -->
+  <section class="page" id="page-keys">
+    <div class="section-head">
+      <div>
+        <h2>API <span>密钥</span></h2>
+        <p>vKey- 网关访问密钥 · 未配置密钥时默认免鉴权放行 · 创建后自动开启鉴权</p>
+      </div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>生成新的 API Key</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div class="field" style="flex:1;min-width:220px;margin:0">
+          <label>密钥备注名称</label>
+          <input class="input" id="newKeyName" placeholder="例如：Claude Code / Cursor / 个人使用">
+        </div>
+        <button class="pixel-btn" onclick="createAPIKey()">+ 一键生成 vKey-</button>
+      </div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>已创建的 API Key 列表</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body table-wrap" id="keysTable"></div>
+    </div>
+  </section>
+
+  <!-- 运行日志 -->
+  <section class="page" id="page-logs">
+    <div class="section-head">
+      <div>
+        <h2>运行<span>日志</span></h2>
+        <p>网关内存实时日志流 · 支持按日志级别筛选</p>
+      </div>
+      <div class="actions">
+        <label class="check-row"><input type="checkbox" id="logAutoScroll" checked> 自动滚动</label>
+        <label class="check-row"><input type="checkbox" id="logAutoRefresh" checked> 自动刷新</label>
+        <button class="pixel-btn sm" onclick="loadLogs()">立即刷新</button>
+        <button class="pixel-btn sm pink" onclick="clearLogs()">清空日志</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" id="logLevelFilters">
+        <button class="filter active" data-lv="ALL">[ 全部 ]</button>
+        <button class="filter" data-lv="DEBUG">[ 调试 ]</button>
+        <button class="filter" data-lv="INFO">[ 信息 ]</button>
+        <button class="filter" data-lv="WARN">[ 警告 ]</button>
+        <button class="filter" data-lv="ERROR">[ 错误 ]</button>
+      </div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>网关实时日志输出</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body" style="padding:10px">
+        <div class="term-box" id="logTerminal"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 系统设置 -->
+  <section class="page" id="page-settings">
+    <div class="section-head">
+      <div>
+        <h2>系统<span>设置</span></h2>
+        <p>全局代理地址 · 单账号并发上限 · 失败切号重试 · 每日自动签到</p>
+      </div>
+    </div>
+
+    <div class="window">
+      <div class="window-bar"><span>全局网关配置</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>监听地址（修改后需重启程序生效）</label>
+            <input class="input" id="setListen" placeholder="0.0.0.0:8888">
+          </div>
+          <div class="field">
+            <label>日志输出级别</label>
+            <select class="select" id="setLogLevel">
+              <option value="debug">调试 (DEBUG)</option>
+              <option value="info">信息 (INFO)</option>
+              <option value="warn">警告 (WARN)</option>
+              <option value="error">错误 (ERROR)</option>
+            </select>
+          </div>
+          <div class="field" style="grid-column:1 / -1">
+            <label>全局代理地址（可选，留空为直连，支持 http:// / https:// / socks5:// / socks5h://）</label>
+            <input class="input" id="setProxy" placeholder="例如：http://127.0.0.1:7890 或 socks5://127.0.0.1:1080">
+          </div>
+          <div class="field">
+            <label>单账号最大并发数 (1-3)</label>
+            <input class="input" type="number" min="1" max="3" id="setMaxInflight">
+          </div>
+          <div class="field">
+            <label>故障切号最大重试次数</label>
+            <input class="input" type="number" min="0" max="20" id="setMaxRetries">
+          </div>
+          <div class="field">
+            <label>每日自动签到（北京时间）</label>
+            <div style="display:flex;gap:12px;align-items:center;padding-top:6px">
+              <label class="check-row"><input type="checkbox" id="setCheckinEnabled"> 开启自动签到</label>
+              <input class="input" style="width:120px" id="setCheckinTime" placeholder="08:30">
+            </div>
+          </div>
+          <div class="field">
+            <label>数据存储路径（只读）</label>
+            <div class="mono-box" id="setPaths">凭据目录: ./auths | 数据目录: ./data</div>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:10px">
+          <button class="pixel-btn" onclick="saveSettings()">保存设置</button>
+          <button class="pixel-btn alt" onclick="loadSettings()">重置修改</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap footer">
+  <span>© 2026 CodeArts / OfficeAce ProxyAPI · 作者：VILK</span>
+  <span>零外部依赖 · 单文件内嵌控制台</span>
+</footer>
+
+<!-- 登录 / 首次初始化弹窗 -->
+<div class="overlay" id="authOverlay">
+  <div class="window modal sm">
+    <div class="window-bar"><span id="authTitle">控制台身份验证</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+    <div class="window-body">
+      <div class="terminal-tag" style="margin-bottom:14px" id="authTag">&gt; 请输入管理密码解锁控制台</div>
+      <div id="authSetupForm" style="display:none">
+        <p style="font-size:11px;color:var(--muted);line-height:1.7;margin:0 0 14px">首次启动控制台，请先设置管理密码（至少 4 位）。该密码仅用于保护 Web 管理台，与 AI 网关 <code>API Key</code> 互相隔离。</p>
+        <div class="field"><label>设置管理密码</label><input class="input" type="password" id="setupPwd" placeholder="至少 4 位字符"></div>
+        <div class="field"><label>确认管理密码</label><input class="input" type="password" id="setupPwd2" placeholder="再次输入确认"></div>
+        <button class="pixel-btn" style="width:100%;justify-content:center" onclick="submitSetup()">完成初始化并进入 →</button>
+      </div>
+      <div id="authLoginForm" style="display:none">
+        <div class="field"><label>管理密码</label><input class="input" type="password" id="loginPwd" placeholder="输入管理密码" onkeydown="if(event.key==='Enter')submitLogin()"></div>
+        <button class="pixel-btn" style="width:100%;justify-content:center" onclick="submitLogin()">登录控制台 →</button>
+      </div>
+      <div id="authErr" class="acc-err" style="display:none;margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 修改密码弹窗 -->
+<div class="overlay" id="passwdOverlay">
+  <div class="window modal sm">
+    <div class="window-bar"><span>修改管理密码</span><button class="pixel-btn sm alt" onclick="closeModal('passwdOverlay')">×</button></div>
+    <div class="window-body">
+      <div class="field"><label>当前管理密码</label><input class="input" type="password" id="oldPwd" placeholder="输入当前密码"></div>
+      <div class="field"><label>新管理密码（至少 4 位）</label><input class="input" type="password" id="newPwd" placeholder="输入新密码"></div>
+      <div class="actions">
+        <button class="pixel-btn" onclick="submitChangePassword()">确认修改</button>
+        <button class="pixel-btn alt" onclick="closeModal('passwdOverlay')">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 添加账号弹窗 -->
+<div class="overlay" id="addAccOverlay">
+  <div class="window modal">
+    <div class="window-bar"><span>添加账号</span><button class="pixel-btn sm alt" onclick="closeAddAccountModal()">×</button></div>
+    <div class="window-body">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabBtnOAuth" onclick="switchAddMode('oauth')">OAuth 授权登录（推荐）</button>
+        <button class="tab-btn" id="tabBtnJson" onclick="switchAddMode('json')">粘贴或上传 JSON 凭据</button>
+      </div>
+
+      <div id="addModeOAuth">
+        <div class="form-grid">
+          <div class="field">
+            <label>选择渠道</label>
+            <select class="select" id="oauthChannel">
+              <option value="codearts">CodeArts（华为云码道）</option>
+              <option value="officeace">OfficeAce（华为云果办 / MaaS）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>备注名称（可选）</label>
+            <input class="input" id="oauthAlias" placeholder="例如：主号-01">
+          </div>
+        </div>
+        <button class="pixel-btn" id="btnStartOAuth" onclick="startOAuthLogin()">发起 OAuth 授权登录 →</button>
+
+        <div id="oauthActiveBox" style="display:none">
+          <div class="oauth-box">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+              <i class="status-dot"></i>
+              <strong id="oauthPollStatus">正在等待浏览器授权回调...</strong>
+            </div>
+            <div style="margin-bottom:10px;color:var(--muted)" id="oauthPortHint"></div>
+            <div class="actions" style="margin-bottom:10px">
+              <a class="pixel-btn sm" id="oauthOpenLink" href="#" target="_blank" rel="noopener">打开华为云登录页 ↗</a>
+              <button class="pixel-btn sm alt" onclick="copyOAuthLink()">复制登录链接</button>
+            </div>
+            <div style="margin-top:10px;padding-top:10px;border-top:2px dashed var(--line)">
+              <div style="font-size:11px;line-height:1.7;color:var(--text);margin-bottom:8px">
+                <div>1. 点击 <strong>「打开华为云登录页」</strong> 并完成账号登录与授权；</div>
+                <div>2. 授权成功后浏览器会跳转到 <code>http://127.0.0.1:xxxxx/oauth/callback?code=...</code>（<strong>页面显示无法访问或空白属于正常现象</strong>）；</div>
+                <div>3. 若未自动完成添加，<strong>直接复制浏览器地址栏中的完整链接</strong>，粘贴到下方输入框并点击 <strong>「提交回调」</strong> 即可完成账号添加。</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <input class="input" id="oauthManualUrl" style="flex:1;min-width:240px" placeholder="请粘贴跳转后浏览器地址栏的完整链接（http://127.0.0.1:xxxxx/oauth/callback?code=...）">
+                <button class="pixel-btn sm purple" onclick="submitManualOAuth()">提交回调</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="addModeJson" style="display:none">
+        <div class="form-grid">
+          <div class="field">
+            <label>所属渠道（留空自动识别）</label>
+            <select class="select" id="impChannel">
+              <option value="">自动识别</option>
+              <option value="codearts">CodeArts</option>
+              <option value="officeace">OfficeAce</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>备注名称（可选）</label>
+            <input class="input" id="impAlias" placeholder="例如：备用号-02">
+          </div>
+          <div class="field" style="grid-column:1 / -1">
+            <label>上传 JSON 凭据文件</label>
+            <input class="input" type="file" accept=".json,.txt" onchange="readFileInto(this,'impRaw')">
+          </div>
+        </div>
+        <div class="field">
+          <label>凭据 JSON 内容（兼容原生 JSON / OAuth 封装 / 驼峰字段格式）</label>
+          <textarea class="textarea" id="impRaw" placeholder='{"access_key_id":"...","secret_access_key":"...","security_token":"...","refresh_token":"..."}'></textarea>
+        </div>
+        <button class="pixel-btn" onclick="submitImportSingle()">立即导入账号</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导入 / 导出弹窗 -->
+<div class="overlay" id="transferOverlay">
+  <div class="window modal">
+    <div class="window-bar"><span>导入 / 导出账号</span><button class="pixel-btn sm alt" onclick="closeModal('transferOverlay')">×</button></div>
+    <div class="window-body">
+      <div style="margin-bottom:18px;padding-bottom:14px;border-bottom:2px dashed var(--line)">
+        <div style="font-size:12px;font-weight:900;margin-bottom:10px;color:var(--mint)">&gt; 导出账号备份包（JSON）</div>
+        <div class="actions">
+          <button class="pixel-btn sm" onclick="exportAllAccounts()">导出全部账号</button>
+          <button class="pixel-btn sm alt" onclick="exportSelectedAccounts()">仅导出已勾选账号</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:900;margin-bottom:10px;color:var(--purple)">&gt; 导入账号（支持备份包 / JSON 数组 / NDJSON）</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>重复账号冲突策略</label>
+            <select class="select" id="batchConflict">
+              <option value="skip">跳过已存在账号</option>
+              <option value="overwrite">覆盖更新已存在账号</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>上传备份文件（.json / .ndjson）</label>
+            <input class="input" type="file" accept=".json,.ndjson,.jsonl,.txt" onchange="readFileInto(this,'batchRaw')">
+          </div>
+        </div>
+        <div class="field">
+          <label>粘贴 JSON 或 NDJSON 内容</label>
+          <textarea class="textarea" id="batchRaw" placeholder="粘贴导出的 JSON 备份包、JSON 数组或每行一条 NDJSON 凭据"></textarea>
+        </div>
+        <button class="pixel-btn purple" onclick="submitBatchImport()">开始导入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 积分变动流水弹窗 -->
+<div class="overlay" id="historyOverlay">
+  <div class="window modal">
+    <div class="window-bar"><span id="histTitle">积分变动流水</span><button class="pixel-btn sm alt" onclick="closeModal('historyOverlay')">×</button></div>
+    <div class="window-body">
+      <div class="toolbar" style="margin-bottom:12px">
+        <span id="histMeta" class="tag mint">当前余额：--</span>
+        <button class="pixel-btn sm pink" id="histClearBtn">清空流水</button>
+      </div>
+      <div class="table-wrap" id="histBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+const state = {
+  tab: 'overview',
+  accFilter: 'all',
+  modelFilter: 'all',
+  logLevel: 'ALL',
+  accounts: [],
+  selectedIds: new Set(),
+  models: [],
+  routing: { prefix_mode: 'prefixed', disabled_models: [], aliases: {} },
+  oauthFlowId: '',
+  oauthLoginUrl: '',
+  oauthPollTimer: null,
+  logPollTimer: null,
+};
+
+// ---- 主题切换与持久化 ----
+const themeBtn = document.getElementById('themeToggle');
+function applyTheme(mode) {
+  const isLight = mode === 'light';
+  document.body.classList.toggle('light', isLight);
+  themeBtn.textContent = isLight ? '☾ 深色模式' : '☀ 浅色模式';
+  localStorage.setItem('codeace_theme', isLight ? 'light' : 'dark');
+}
+applyTheme(localStorage.getItem('codeace_theme') || 'dark');
+themeBtn.onclick = () => applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
+
+// ---- 提示与通用格式化工具 ----
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'err' ? ' err' : type === 'warn' ? ' warn' : '');
+  el.textContent = msg;
+  document.getElementById('toastBox').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtNum(n) {
+  const v = Number(n || 0);
+  if (!Number.isFinite(v)) return '0';
+  if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+  if (Math.abs(v) >= 1e4) return (v / 1e4).toFixed(2) + '万';
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+}
+
+function fmtSec(sec) {
+  const s = Number(sec || 0);
+  if (s <= 0) return '已过期';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}时${m}分`;
+  return `${m}分${s % 60}秒`;
+}
+
+function fmtUptime(sec) {
+  const s = Number(sec || 0);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return d > 0 ? `${d}天${h}时${m}分` : `${h}时${m}分`;
+}
+
+function levelCN(lv) {
+  switch (String(lv || '').toUpperCase()) {
+    case 'DEBUG': return '调试';
+    case 'INFO': return '信息';
+    case 'WARN': return '警告';
+    case 'ERROR': return '错误';
+    default: return lv || '';
+  }
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts,
+  });
+  let data = null;
+  try { data = await res.json(); } catch { data = {}; }
+  if (res.status === 401 && (data?.code === 'panel_setup_required' || data?.code === 'panel_login_required')) {
+    showAuthGate(data.code === 'panel_setup_required' ? 'setup' : 'login');
+    throw new Error(data.error || '请先登录控制台');
+  }
+  if (!res.ok) throw new Error(data?.error || `请求失败（HTTP ${res.status}）`);
+  return data;
+}
+
+function copyText(text, label = '已复制') {
+  const doneMsg = label === '已复制' ? '已复制' : `已复制：${label}`;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(doneMsg)).catch(() => fallbackCopy(text, doneMsg));
+  } else {
+    fallbackCopy(text, doneMsg);
+  }
+}
+function fallbackCopy(text, msg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+  toast(msg);
+}
+
+function readFileInto(input, targetId) {
+  const f = input.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById(targetId).value = String(r.result || ''); toast('已加载文件：' + f.name); };
+  r.readAsText(f);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ---- 控制台身份验证 ----
+function showAuthGate(mode) {
+  document.getElementById('authOverlay').classList.add('open');
+  document.getElementById('authErr').style.display = 'none';
+  if (mode === 'setup') {
+    document.getElementById('authTitle').textContent = '首次初始化向导';
+    document.getElementById('authTag').textContent = '> 首次使用请设置管理密码';
+    document.getElementById('authSetupForm').style.display = 'block';
+    document.getElementById('authLoginForm').style.display = 'none';
+  } else {
+    document.getElementById('authTitle').textContent = '控制台登录';
+    document.getElementById('authTag').textContent = '> 请输入管理密码解锁控制台';
+    document.getElementById('authSetupForm').style.display = 'none';
+    document.getElementById('authLoginForm').style.display = 'block';
+    setTimeout(() => document.getElementById('loginPwd').focus(), 50);
+  }
+}
+
+async function checkAuthAndBoot() {
+  try {
+    const st = await api('/admin/auth/status');
+    document.getElementById('verTag').textContent = st.version || 'v1.0.0';
+    if (!st.initialized) { showAuthGate('setup'); return; }
+    if (!st.authenticated) { showAuthGate('login'); return; }
+    document.getElementById('authOverlay').classList.remove('open');
+    loadCurrentTab();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function submitSetup() {
+  const password = document.getElementById('setupPwd').value;
+  const confirm_password = document.getElementById('setupPwd2').value;
+  const errEl = document.getElementById('authErr');
+  errEl.style.display = 'none';
+  try {
+    await api('/admin/auth/setup', { method: 'POST', body: JSON.stringify({ password, confirm_password }) });
+    document.getElementById('authOverlay').classList.remove('open');
+    toast('管理密码初始化成功');
+    loadCurrentTab();
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.style.display = 'block';
+  }
+}
+
+async function submitLogin() {
+  const password = document.getElementById('loginPwd').value;
+  const errEl = document.getElementById('authErr');
+  errEl.style.display = 'none';
+  try {
+    await api('/admin/auth/login', { method: 'POST', body: JSON.stringify({ password }) });
+    document.getElementById('loginPwd').value = '';
+    document.getElementById('authOverlay').classList.remove('open');
+    toast('登录成功');
+    loadCurrentTab();
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.style.display = 'block';
+  }
+}
+
+async function doLogout() {
+  await fetch('/admin/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  showAuthGate('login');
+  toast('已退出登录', 'warn');
+}
+
+function openPasswordModal() {
+  document.getElementById('oldPwd').value = '';
+  document.getElementById('newPwd').value = '';
+  openModal('passwdOverlay');
+}
+
+async function submitChangePassword() {
+  try {
+    await api('/admin/auth/password', {
+      method: 'POST',
+      body: JSON.stringify({
+        old_password: document.getElementById('oldPwd').value,
+        new_password: document.getElementById('newPwd').value,
+      }),
+    });
+    closeModal('passwdOverlay');
+    toast('管理密码修改成功');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- 页面导航 ----
+document.querySelectorAll('#navLinks button').forEach(btn => {
+  btn.onclick = () => switchTab(btn.dataset.tab);
+});
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('#navLinks button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
+  if (state.logPollTimer) { clearInterval(state.logPollTimer); state.logPollTimer = null; }
+  loadCurrentTab();
+}
+
+function loadCurrentTab() {
+  if (state.tab === 'overview') loadOverview();
+  else if (state.tab === 'accounts') loadAccounts();
+  else if (state.tab === 'models') loadModels();
+  else if (state.tab === 'keys') loadKeys();
+  else if (state.tab === 'logs') {
+    loadLogs();
+    state.logPollTimer = setInterval(() => {
+      if (state.tab === 'logs' && document.getElementById('logAutoRefresh').checked) loadLogs();
+    }, 3000);
+  }
+  else if (state.tab === 'settings') loadSettings();
+}
+
+// ---- 系统概览 ----
+function renderChannelCard(cs, colorClass) {
+  const pct = cs.total_capacity > 0 ? Math.min(100, Math.round(cs.total_balance / cs.total_capacity * 100)) : (cs.total_balance > 0 ? 100 : 0);
+  const slotPct = cs.max_inflight > 0 ? Math.min(100, Math.round(cs.inflight / cs.max_inflight * 100)) : 0;
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span class="tag ${colorClass}">就绪 ${cs.ready || 0} / ${cs.total || 0}</span>
+    </div>
+    <div class="stat-big">${fmtNum(cs.total_balance)} <span style="font-size:12px;color:var(--muted)">可用积分</span></div>
+    <div class="bar-wrap" style="margin-bottom:10px">
+      <div class="bar-meta"><span>剩余额度</span><span>${pct}%</span></div>
+      <div class="bar ${colorClass}"><i style="width:${pct}%"></i></div>
+    </div>
+    <div class="bar-wrap" style="margin-bottom:10px">
+      <div class="bar-meta"><span>并发占用</span><span>${cs.inflight || 0} / ${cs.max_inflight || 0}</span></div>
+      <div class="bar purple"><i style="width:${slotPct}%"></i></div>
+    </div>
+    <div class="stat-row"><span>失效 / 停用</span><span>${cs.expired || 0} / ${cs.disabled || 0}</span></div>
+  `;
+}
+
+async function loadOverview() {
+  try {
+    const d = await api('/admin/overview');
+    const st = d.stats || { codearts: {}, officeace: {} };
+    document.getElementById('liveStatusText').textContent =
+      `在线 · 运行时长 ${fmtUptime(d.uptime_sec)} · 就绪账号 ${st.ready_total || 0}/${st.total || 0} · 今日请求 ${st.today_requests || 0} 次`;
+    document.getElementById('ovCodeArts').innerHTML = renderChannelCard(st.codearts || {}, 'mint');
+    document.getElementById('ovOfficeAce').innerHTML = renderChannelCard(st.officeace || {}, 'orange');
+    document.getElementById('ovGateway').innerHTML = `
+      <div class="stat-big" style="color:var(--purple)">${st.today_requests || 0} <span style="font-size:12px;color:var(--muted)">今日请求</span></div>
+      <div class="stat-row"><span>累计请求</span><span>${st.total_requests || 0}</span></div>
+      <div class="stat-row"><span>可用模型</span><span>${d.model_count || 0}</span></div>
+      <div class="stat-row"><span>密钥鉴权</span><span>${d.api_auth_on ? '已开启（' + d.apikey_cnt + ' 个）' : '未开启'}</span></div>
+      <div class="stat-row"><span>自动签到</span><span>${d.checkin?.enabled ? '已开启 · ' + esc(d.checkin.time) : '未开启'}</span></div>
+      <div class="stat-row"><span>全局代理</span><span>${esc(d.proxy || '直连')}</span></div>
+    `;
+    const base = location.origin;
+    const eps = [
+      ['OpenAI 对话', base + '/v1/chat/completions'],
+      ['OpenAI Responses', base + '/v1/responses'],
+      ['Anthropic 对话', base + '/v1/messages'],
+      ['模型列表', base + '/v1/models'],
+    ];
+    document.getElementById('ovEndpoints').innerHTML = eps.map(([k, u]) => `
+      <div class="mono-box">
+        <span class="tag purple">${k}</span>
+        <span>${esc(u)}</span>
+        <button class="pixel-btn sm alt" onclick="copyText('${esc(u)}','已复制')">复制</button>
+      </div>
+    `).join('');
+
+    const changes = d.recent_balance_changes || [];
+    if (!changes.length) {
+      document.getElementById('ovChanges').innerHTML = '<div class="empty">暂无积分异动流水，添加账号并刷新余额后将在此记录每次变动</div>';
+    } else {
+      document.getElementById('ovChanges').innerHTML = `
+        <table>
+          <thead><tr><th>时间</th><th>账号</th><th>渠道</th><th>变动</th><th>变动后余额</th><th>类型</th><th>备注</th></tr></thead>
+          <tbody>
+            ${changes.map(c => `
+              <tr>
+                <td>${esc(c.time)}</td>
+                <td><strong>${esc(c.account_label)}</strong></td>
+                <td><span class="tag ${c.channel === 'officeace' ? 'orange' : 'purple'}">${c.channel === 'officeace' ? 'OfficeAce' : 'CodeArts'}</span></td>
+                <td style="font-weight:900;color:${c.delta >= 0 ? 'var(--mint)' : 'var(--pink)'}">${c.delta >= 0 ? '+' : ''}${fmtNum(c.delta)}</td>
+                <td>${fmtNum(c.after)}</td>
+                <td>${esc(c.change_label)}</td>
+                <td style="color:var(--muted)">${esc(c.note)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- 账号管理 ----
+document.querySelectorAll('#accChannelFilters .filter').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#accChannelFilters .filter').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.accFilter = btn.dataset.ch;
+    renderAccounts();
+  };
+});
+
+async function loadAccounts() {
+  try {
+    const d = await api('/admin/accounts');
+    state.accounts = d.accounts || [];
+    const alive = new Set(state.accounts.map(a => a.id));
+    for (const id of [...state.selectedIds]) if (!alive.has(id)) state.selectedIds.delete(id);
+    renderAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function toggleSelectAccount(id, checked) {
+  if (checked) state.selectedIds.add(id);
+  else state.selectedIds.delete(id);
+  updateBulkBar();
+}
+
+function updateBulkBar() {
+  const n = state.selectedIds.size;
+  document.getElementById('bulkBar').style.display = n > 0 ? 'flex' : 'none';
+  document.getElementById('bulkCount').textContent = `已勾选 ${n} 个账号`;
+}
+
+function renderAccounts() {
+  updateBulkBar();
+  const list = state.accounts.filter(a => state.accFilter === 'all' || a.channel === state.accFilter);
+  const grid = document.getElementById('accountsGrid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="window" style="grid-column:1/-1"><div class="window-body empty">当前筛选条件下暂无账号 · 点击上方 <strong>+ 添加账号</strong> 发起 OAuth 授权登录或导入凭据</div></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(a => {
+    const chTag = a.channel === 'officeace' ? '<span class="tag orange">OfficeAce</span>' : '<span class="tag purple">CodeArts</span>';
+    let statusTag = '<span class="tag mint">就绪</span>';
+    if (a.status === 'expired') statusTag = '<span class="tag pink">已失效</span>';
+    else if (a.status === 'disabled') statusTag = '<span class="tag">已停用</span>';
+
+    const slotPct = a.max_inflight > 0 ? Math.min(100, Math.round(a.inflight / a.max_inflight * 100)) : 0;
+    const tokBarCls = a.token_expiring ? 'yellow' : 'purple';
+    const balBarCls = a.balance_remain_pct <= 15 ? 'pink' : 'mint';
+    const balText = a.balance_known ? `${fmtNum(a.balance)}${a.balance_total > 0 ? ' / ' + fmtNum(a.balance_total) : ''} ${a.balance_unit === 'tokens' ? 'Token' : '积分'}` : '未查询';
+
+    return `
+      <article class="acc-card">
+        <div class="acc-card-head">
+          <label class="acc-card-title" style="cursor:pointer">
+            <input type="checkbox" ${state.selectedIds.has(a.id) ? 'checked' : ''} onchange="toggleSelectAccount('${esc(a.id)}', this.checked)">
+            <span>${esc(a.label)}</span>
+            <span style="color:var(--muted);font-weight:400">${a.phone && a.phone !== '--' && a.phone !== a.label ? '(' + esc(a.phone) + ')' : ''}</span>
+          </label>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">${chTag}${statusTag}</div>
+        </div>
+        <div class="acc-card-body">
+          <div class="acc-metrics">
+            <div class="bar-wrap">
+              <div class="bar-meta"><span>剩余额度</span><span>${balText}</span></div>
+              <div class="bar ${balBarCls}"><i style="width:${a.balance_known ? a.balance_remain_pct : 0}%"></i></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-meta"><span>Token 有效期</span><span style="color:${a.token_expiring ? 'var(--orange)' : 'inherit'}">${a.token_expires_at ? fmtSec(a.token_remain_sec) : '--'}</span></div>
+              <div class="bar ${tokBarCls}"><i style="width:${a.token_pct}%"></i></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-meta"><span>并发槽位</span><span>${a.inflight}/${a.max_inflight}</span></div>
+              <div class="bar ${slotPct >= 100 ? 'pink' : 'orange'}"><i style="width:${slotPct}%"></i></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:10px;color:var(--muted)">
+            <span>手机号：<strong>${esc(a.phone || '--')}</strong> · 套餐：${esc(a.plan_name || '--')}</span>
+            <span>请求：${a.total_requests} · 错误：${a.error_count} ${a.last_checkin_msg ? '· 签到：' + esc(a.last_checkin_msg) : ''}</span>
+          </div>
+          ${a.last_error ? `<div class="acc-err">最近错误：${esc(a.last_error)}</div>` : ''}
+          <div class="acc-actions">
+            <button class="pixel-btn sm" onclick="refreshOneBalance('${esc(a.id)}')">刷新余额</button>
+            <button class="pixel-btn sm alt" onclick="openAccountHistory('${esc(a.id)}')">积分流水</button>
+            <button class="pixel-btn sm purple" onclick="checkinOne('${esc(a.id)}')">立即签到</button>
+            ${a.has_refresh_token ? `<button class="pixel-btn sm alt" onclick="refreshOneToken('${esc(a.id)}')">续期 Token</button>` : ''}
+            <button class="pixel-btn sm orange" onclick="toggleAccountDisabled('${esc(a.id)}', ${!a.disabled})">${a.disabled ? '启用' : '停用'}</button>
+            <button class="pixel-btn sm pink" onclick="deleteAccount('${esc(a.id)}','${esc(a.label)}')">删除</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+async function refreshOneBalance(id) {
+  try {
+    const r = await api(`/admin/accounts/${encodeURIComponent(id)}/refresh-balance`, { method: 'POST' });
+    toast(r.message || '余额已刷新');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function refreshAllBalances() {
+  toast('正在刷新全池余额...', 'warn');
+  try {
+    const r = await api('/admin/accounts/refresh-balances', { method: 'POST' });
+    toast(r.message || '全池余额刷新完成');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function refreshOneToken(id) {
+  try {
+    const r = await api(`/admin/accounts/${encodeURIComponent(id)}/refresh-token`, { method: 'POST' });
+    toast(r.message || 'Token 续期成功');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function checkinOne(id) {
+  try {
+    const r = await api('/admin/checkin/run', { method: 'POST', body: JSON.stringify({ account_id: id }) });
+    toast(r.message || '签到完成');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function runCheckinAll() {
+  toast('正在执行全池每日签到...', 'warn');
+  try {
+    const r = await api('/admin/checkin/run', { method: 'POST', body: JSON.stringify({}) });
+    toast(r.message || '全池签到完成');
+    if (state.tab === 'accounts') loadAccounts();
+    else if (state.tab === 'overview') loadOverview();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function toggleAccountDisabled(id, disabled) {
+  try {
+    await api(`/admin/accounts/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ disabled }) });
+    toast(disabled ? '账号已停用' : '账号已启用');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function deleteAccount(id, label) {
+  if (!confirm(`确认永久删除账号 [${label}] ？`)) return;
+  try {
+    await api(`/admin/accounts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    state.selectedIds.delete(id);
+    toast('账号已删除');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function batchAccounts(action) {
+  const ids = [...state.selectedIds];
+  if (!ids.length) return;
+  if (action === 'delete' && !confirm(`确认批量删除已勾选的 ${ids.length} 个账号？`)) return;
+  try {
+    const r = await api('/admin/accounts/batch', { method: 'POST', body: JSON.stringify({ action, ids }) });
+    toast(r.message || '批量操作完成');
+    if (action === 'delete') state.selectedIds.clear();
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function openAccountHistory(id) {
+  try {
+    const d = await api(`/admin/accounts/${encodeURIComponent(id)}/balance-history`);
+    document.getElementById('histTitle').textContent = `积分变动流水 · ${d.account_label}`;
+    document.getElementById('histMeta').textContent = `当前余额：${d.balance_known ? fmtNum(d.balance) : '--'} · 调用消耗 ${d.usage_count || 0} 条 · 活动/异动 ${d.event_count || 0} 条`;
+    document.getElementById('histClearBtn').onclick = async () => {
+      if (!confirm('确认清空该账号的积分流水？')) return;
+      const r = await api(`/admin/accounts/${encodeURIComponent(id)}/balance-history`, { method: 'DELETE' });
+      toast(r.message || '已清空流水');
+      openAccountHistory(id);
+    };
+    const list = d.history || [];
+    document.getElementById('histBody').innerHTML = !list.length
+      ? '<div class="empty">暂无积分变动记录</div>'
+      : `<table><thead><tr><th>时间</th><th>变动金额</th><th>变动前 → 变动后</th><th>变动类型</th><th>说明</th></tr></thead><tbody>
+        ${list.map(x => `
+          <tr>
+            <td>${esc(x.time)}</td>
+            <td style="font-weight:900;color:${x.delta >= 0 ? 'var(--mint)' : 'var(--pink)'}">${x.delta >= 0 ? '+' : ''}${fmtNum(x.delta)}</td>
+            <td>${fmtNum(x.before)} → ${fmtNum(x.after)}</td>
+            <td>${esc(x.change_label)}</td>
+            <td style="color:var(--muted)">${esc(x.note)}</td>
+          </tr>
+        `).join('')}</tbody></table>`;
+    openModal('historyOverlay');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- 添加账号（OAuth + JSON） ----
+function openAddAccountModal() {
+  stopOAuthPoll();
+  document.getElementById('oauthActiveBox').style.display = 'none';
+  document.getElementById('oauthAlias').value = '';
+  document.getElementById('oauthManualUrl').value = '';
+  document.getElementById('impRaw').value = '';
+  switchAddMode('oauth');
+  openModal('addAccOverlay');
+}
+function closeAddAccountModal() {
+  stopOAuthPoll();
+  closeModal('addAccOverlay');
+}
+function switchAddMode(m) {
+  document.getElementById('tabBtnOAuth').classList.toggle('active', m === 'oauth');
+  document.getElementById('tabBtnJson').classList.toggle('active', m === 'json');
+  document.getElementById('addModeOAuth').style.display = m === 'oauth' ? 'block' : 'none';
+  document.getElementById('addModeJson').style.display = m === 'json' ? 'block' : 'none';
+}
+function stopOAuthPoll() {
+  if (state.oauthPollTimer) { clearInterval(state.oauthPollTimer); state.oauthPollTimer = null; }
+}
+async function startOAuthLogin() {
+  stopOAuthPoll();
+  const channel = document.getElementById('oauthChannel').value;
+  const alias = document.getElementById('oauthAlias').value.trim();
+  try {
+    const r = await api('/admin/accounts/oauth/start', {
+      method: 'POST',
+      body: JSON.stringify({ channel, alias }),
+    });
+    state.oauthFlowId = r.flow_id;
+    state.oauthLoginUrl = r.login_url;
+    document.getElementById('oauthActiveBox').style.display = 'block';
+    document.getElementById('oauthOpenLink').href = r.login_url;
+    document.getElementById('oauthPollStatus').textContent = '正在等待浏览器授权回调...';
+    document.getElementById('oauthPortHint').textContent = `本地回调监听地址：http://127.0.0.1:${r.port}/oauth/callback · 过期时间：${r.expires_at}`;
+    window.open(r.login_url, '_blank', 'noopener');
+    state.oauthPollTimer = setInterval(pollOAuthStatus, 2000);
+    toast('已生成授权链接，请在浏览器完成华为云登录');
+  } catch (e) { toast(e.message, 'err'); }
+}
+function copyOAuthLink() {
+  if (state.oauthLoginUrl) copyText(state.oauthLoginUrl, '已复制');
+}
+async function pollOAuthStatus() {
+  if (!state.oauthFlowId) return;
+  try {
+    const r = await api('/admin/accounts/oauth/poll?flow_id=' + encodeURIComponent(state.oauthFlowId));
+    if (r.status === 'success') {
+      stopOAuthPoll();
+      document.getElementById('oauthPollStatus').textContent = '登录成功！账号已自动入池。';
+      toast(`OAuth 登录成功：${r.account?.label || '新账号'} 已入池`);
+      setTimeout(() => { closeAddAccountModal(); loadAccounts(); }, 800);
+    } else if (r.status === 'failed' || r.status === 'expired') {
+      stopOAuthPoll();
+      document.getElementById('oauthPollStatus').textContent = '登录失败：' + (r.error || (r.status === 'expired' ? '授权已超时' : r.status));
+      toast(r.error || 'OAuth 登录失败或已超时', 'err');
+    }
+  } catch { /* 忽略轮询偶发网络抖动 */ }
+}
+async function submitManualOAuth() {
+  const callback_url = document.getElementById('oauthManualUrl').value.trim();
+  if (!callback_url || !state.oauthFlowId) return;
+  try {
+    const r = await api('/admin/accounts/oauth/callback', {
+      method: 'POST',
+      body: JSON.stringify({ flow_id: state.oauthFlowId, callback_url }),
+    });
+    stopOAuthPoll();
+    toast(r.message || '手动换票成功，账号已入池');
+    closeAddAccountModal();
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function submitImportSingle() {
+  try {
+    const r = await api('/admin/accounts/import', {
+      method: 'POST',
+      body: JSON.stringify({
+        channel: document.getElementById('impChannel').value,
+        alias: document.getElementById('impAlias').value.trim(),
+        raw: document.getElementById('impRaw').value,
+      }),
+    });
+    toast(r.message || '账号导入成功');
+    closeAddAccountModal();
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- 导入 / 导出 ----
+function openTransferModal() {
+  document.getElementById('batchRaw').value = '';
+  openModal('transferOverlay');
+}
+async function downloadExport(ids) {
+  try {
+    const res = await fetch('/admin/accounts/export', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `导出失败（HTTP ${res.status}）`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `codeace-accounts-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('已导出账号 JSON 备份包');
+  } catch (e) { toast(e.message, 'err'); }
+}
+function exportAllAccounts() { downloadExport([]); }
+function exportSelectedAccounts() {
+  const ids = [...state.selectedIds];
+  if (!ids.length) { toast('请先勾选至少一个账号', 'warn'); return; }
+  downloadExport(ids);
+}
+async function submitBatchImport() {
+  try {
+    const r = await api('/admin/accounts/import-batch', {
+      method: 'POST',
+      body: JSON.stringify({
+        raw: document.getElementById('batchRaw').value,
+        on_conflict: document.getElementById('batchConflict').value,
+      }),
+    });
+    toast(r.message || '导入完成');
+    closeModal('transferOverlay');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- 模型列表 ----
+document.querySelectorAll('#modelChannelFilters .filter').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#modelChannelFilters .filter').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.modelFilter = btn.dataset.ch;
+    renderModels();
+  };
+});
+
+async function loadModels() {
+  try {
+    const d = await api('/admin/models');
+    state.models = d.models || [];
+    state.routing = d.routing || { prefix_mode: 'prefixed', disabled_models: [], aliases: {} };
+    renderModelSyncBadges(d.sync_status || {});
+    renderModels();
+    renderRoutingForm();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function renderModelSyncBadges(st) {
+  const ca = st.codearts || {};
+  const oa = st.officeace || {};
+  const badgeText = (s) => {
+    if (!s.has_account) return '无有效账号';
+    if (s.using_live) return s.error_message ? '上次同步缓存' : '已实时同步';
+    if (s.error_message) return '同步失败';
+    return '待同步';
+  };
+  document.getElementById('modelSyncBadges').innerHTML = `
+    <span class="tag purple">CodeArts：${ca.model_count || 0} 个（${badgeText(ca)}）</span>
+    <span class="tag orange">OfficeAce：${oa.model_count || 0} 个（${badgeText(oa)}）</span>
+  `;
+}
+
+function renderModels() {
+  const list = state.models.filter(m => state.modelFilter === 'all' || m.channel === state.modelFilter);
+  if (!list.length) {
+    document.getElementById('modelsTable').innerHTML = '<div class="empty">当前暂无可用模型，请先在「账号管理」中登录并启用 CodeArts 或 OfficeAce 账号，再点击「刷新模型目录」实时同步</div>';
+    return;
+  }
+  document.getElementById('modelsTable').innerHTML = `
+    <table>
+      <thead><tr><th>模型名称</th><th>所属渠道</th><th>积分倍率</th><th>上下文长度</th><th>模型能力</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        ${list.map(m => `
+          <tr>
+            <td><strong>${esc(m.id)}</strong><div style="font-size:10px;color:var(--muted)">${esc(m.prefixed_id)}</div></td>
+            <td><span class="tag ${m.channel === 'officeace' ? 'orange' : 'purple'}">${m.channel === 'officeace' ? 'OfficeAce' : 'CodeArts'}</span></td>
+            <td><span class="tag ${m.free ? 'mint' : 'yellow'}">${m.free ? '免费' : esc(m.ratio_display || '1.00x')}</span></td>
+            <td>${m.context_window ? fmtNum(m.context_window) : '--'}</td>
+            <td>
+              ${m.reasoning ? '<span class="tag purple">深度思考</span> ' : ''}
+              ${m.multimodal ? '<span class="tag mint">多模态图片</span>' : '<span class="tag">纯文本</span>'}
+            </td>
+            <td>${m.disabled ? '<span class="tag pink">已禁用</span>' : '<span class="tag mint">已启用</span>'}</td>
+            <td>
+              <button class="pixel-btn sm alt" onclick="copyText('${esc(m.prefixed_id)}','已复制')">复制</button>
+              <button class="pixel-btn sm ${m.disabled ? '' : 'pink'}" onclick="toggleModelDisabled('${esc(m.prefixed_id)}')">${m.disabled ? '启用' : '禁用'}</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderRoutingForm() {
+  document.getElementById('routePrefixMode').value = state.routing.prefix_mode === 'bare' ? 'bare' : 'prefixed';
+  document.getElementById('routeDisabledInput').value = (state.routing.disabled_models || []).join(', ');
+  const lines = [];
+  for (const [alias, targets] of Object.entries(state.routing.aliases || {})) {
+    lines.push(`${alias} = ${(targets || []).join(', ')}`);
+  }
+  document.getElementById('routeAliasesInput').value = lines.join('\n');
+}
+
+async function toggleModelDisabled(prefixedId) {
+  const cur = new Set((state.routing.disabled_models || []).map(x => x.trim()).filter(Boolean));
+  if (cur.has(prefixedId)) cur.delete(prefixedId);
+  else cur.add(prefixedId);
+  try {
+    await api('/admin/models/routing', {
+      method: 'PUT',
+      body: JSON.stringify({ disabled_models: [...cur] }),
+    });
+    toast('模型状态已切换');
+    loadModels();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function refreshModels() {
+  toast('正在实时同步双渠道模型目录...', 'warn');
+  try {
+    const r = await api('/admin/models/refresh', { method: 'POST' });
+    toast(r.message || '模型目录同步完成');
+    loadModels();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function saveRouting() {
+  const prefix_mode = document.getElementById('routePrefixMode').value;
+  const disabled_models = document.getElementById('routeDisabledInput').value
+    .split(',').map(s => s.trim()).filter(Boolean);
+  const aliases = {};
+  for (const line of document.getElementById('routeAliasesInput').value.split('\n')) {
+    const t = line.trim();
+    if (!t || !t.includes('=')) continue;
+    const idx = t.indexOf('=');
+    const k = t.slice(0, idx).trim();
+    const vals = t.slice(idx + 1).split(',').map(s => s.trim()).filter(Boolean);
+    if (k && vals.length) aliases[k] = vals;
+  }
+  try {
+    const r = await api('/admin/models/routing', {
+      method: 'PUT',
+      body: JSON.stringify({ prefix_mode, disabled_models, aliases }),
+    });
+    toast(r.message || '路由规则已保存');
+    loadModels();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- API 密钥 ----
+async function loadKeys() {
+  try {
+    const d = await api('/admin/apikeys');
+    const keys = d.api_keys || [];
+    if (!keys.length) {
+      document.getElementById('keysTable').innerHTML = '<div class="empty">当前未配置任何网关密钥（网关默认免鉴权放行）。点击上方生成首个 vKey- 后将自动开启鉴权。</div>';
+      return;
+    }
+    document.getElementById('keysTable').innerHTML = `
+      <table>
+        <thead><tr><th>备注名称</th><th>密钥内容</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody>
+          ${keys.map(k => `
+            <tr>
+              <td><strong>${esc(k.name)}</strong></td>
+              <td><code>${esc(k.key)}</code></td>
+              <td>${k.enabled ? '<span class="tag mint">已启用</span>' : '<span class="tag pink">已停用</span>'}</td>
+              <td style="color:var(--muted)">${esc(k.created_at)}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="pixel-btn sm" onclick="copyText('${esc(k.key)}','已复制')">复制</button>
+                <button class="pixel-btn sm orange" onclick="toggleKey('${esc(k.id)}', ${!k.enabled})">${k.enabled ? '停用' : '启用'}</button>
+                <button class="pixel-btn sm pink" onclick="deleteKey('${esc(k.id)}')">删除</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function createAPIKey() {
+  const name = document.getElementById('newKeyName').value.trim();
+  try {
+    const r = await api('/admin/apikeys', { method: 'POST', body: JSON.stringify({ name }) });
+    document.getElementById('newKeyName').value = '';
+    toast(r.message || '已生成新密钥');
+    if (r.api_key?.key) copyText(r.api_key.key, '新密钥已复制');
+    loadKeys();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function toggleKey(id, enabled) {
+  try {
+    await api(`/admin/apikeys/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+    toast('密钥状态已更新');
+    loadKeys();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function deleteKey(id) {
+  if (!confirm('确认删除此 API Key ？')) return;
+  try {
+    await api(`/admin/apikeys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    toast('API Key 已删除');
+    loadKeys();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- 运行日志 ----
+document.querySelectorAll('#logLevelFilters .filter').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#logLevelFilters .filter').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.logLevel = btn.dataset.lv;
+    loadLogs();
+  };
+});
+
+async function loadLogs() {
+  try {
+    const d = await api(`/admin/logs?limit=250&level=${encodeURIComponent(state.logLevel)}`);
+    const box = document.getElementById('logTerminal');
+    const logs = d.logs || [];
+    if (!logs.length) {
+      if (state.logLevel === 'DEBUG' && (d.level || '').toLowerCase() !== 'debug') {
+        box.innerHTML = '<div class="empty">&gt; 当前系统日志级别为「' + esc(levelCN((d.level || 'info').toUpperCase())) + '」，如需采集调试日志请先在「系统设置」中切换为「调试 (DEBUG)」</div>';
+      } else {
+        box.innerHTML = '<div class="empty">&gt; 当前筛选条件下暂无日志记录</div>';
+      }
+      return;
+    }
+    box.innerHTML = logs.map(e => `
+      <div class="log-line">
+        <span class="log-time">${esc(e.time)}</span>
+        <span class="log-lv ${esc(e.level)}">[${esc(levelCN(e.level))}]</span>
+        <span class="log-mod">[${esc(e.module)}]</span>
+        <span>${esc(e.message)}</span>
+      </div>
+    `).join('');
+    if (document.getElementById('logAutoScroll').checked) box.scrollTop = box.scrollHeight;
+  } catch (e) { /* 轮询静默忽略 */ }
+}
+
+async function clearLogs() {
+  try {
+    await api('/admin/logs', { method: 'DELETE' });
+    toast('内存日志已清空');
+    loadLogs();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---- 系统设置 ----
+async function loadSettings() {
+  try {
+    const d = await api('/admin/settings');
+    document.getElementById('setListen').value = d.listen || '0.0.0.0:8888';
+    document.getElementById('setLogLevel').value = d.log_level || 'info';
+    document.getElementById('setProxy').value = d.proxy || '';
+    document.getElementById('setMaxInflight').value = d.concurrency?.max_inflight_per_account ?? 3;
+    document.getElementById('setMaxRetries').value = d.retry?.max_retries ?? 3;
+    document.getElementById('setCheckinEnabled').checked = !!d.checkin?.enabled;
+    document.getElementById('setCheckinTime').value = d.checkin?.time || '08:30';
+    document.getElementById('setPaths').textContent = `凭据目录：${d.auth_dir || './auths'} | 数据目录：${d.data_dir || './data'}`;
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function saveSettings() {
+  try {
+    const r = await api('/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify({
+        listen: document.getElementById('setListen').value.trim(),
+        log_level: document.getElementById('setLogLevel').value,
+        proxy: document.getElementById('setProxy').value.trim(),
+        concurrency: {
+          max_inflight_per_account: Number(document.getElementById('setMaxInflight').value) || 3,
+        },
+        retry: {
+          max_retries: Number(document.getElementById('setMaxRetries').value) || 3,
+          base_backoff_ms: 500,
+          max_backoff_ms: 8000,
+        },
+        checkin: {
+          enabled: document.getElementById('setCheckinEnabled').checked,
+          time: document.getElementById('setCheckinTime').value.trim() || '08:30',
+        },
+      }),
+    });
+    toast(r.message || '设置已保存');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+checkAuthAndBoot();
+</script>
+</body>
+</html>

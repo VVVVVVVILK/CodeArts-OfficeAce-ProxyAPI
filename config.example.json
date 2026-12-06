@@ -1,0 +1,26 @@
+{
+  "listen": "0.0.0.0:8888",
+  "panel_auth": {},
+  "api_keys": [],
+  "auth_dir": "./auths",
+  "data_dir": "./data",
+  "log_level": "info",
+  "proxy": "",
+  "concurrency": {
+    "max_inflight_per_account": 3
+  },
+  "retry": {
+    "max_retries": 3,
+    "base_backoff_ms": 500,
+    "max_backoff_ms": 8000
+  },
+  "checkin": {
+    "enabled": true,
+    "time": "08:30"
+  },
+  "routing": {
+    "prefix_mode": "prefixed",
+    "disabled_models": [],
+    "aliases": {}
+  }
+}
