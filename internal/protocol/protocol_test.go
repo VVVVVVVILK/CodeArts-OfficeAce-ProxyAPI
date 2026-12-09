@@ -443,3 +443,90 @@ func TestOfficeAceQueryUsageStringNumbersAndBonusOnly(t *testing.T) {
 		t.Fatalf("OfficeAce.11020604 must not mark SignInDead")
 	}
 }
+
+func TestNormalizeChatRequestMapsDeveloperRoleToSystem(t *testing.T) {
+	client := NewCodeArtsClient(nil, OAuthCredential{}, NewCodeArtsState())
+	raw := []byte(`{"model":"CodeArts/GLM-5.2","messages":[` +
+		`{"role":"developer","content":"你是助手"},` +
+		`{"role":"user","content":"你好"},` +
+		`{"role":"","content":"空角色"},` +
+		`{"role":"","tool_call_id":"call_empty","content":"工具返回"},` +
+		`{"role":"tool","tool_call_id":"call_1","content":"结果"}]}`)
+
+	norm, err := client.NormalizeChatRequest(raw, "")
+	if err != nil {
+		t.Fatalf("NormalizeChatRequest: %v", err)
+	}
+	msgs, ok := norm.Payload["messages"].([]any)
+	if !ok || len(msgs) != 5 {
+		t.Fatalf("messages 数量异常: %#v", norm.Payload["messages"])
+	}
+	want := []string{"system", "user", "user", "tool", "tool"}
+	for i, w := range want {
+		m, ok := msgs[i].(map[string]any)
+		if !ok {
+			t.Fatalf("第 %d 条消息类型异常: %#v", i, msgs[i])
+		}
+		if got, _ := m["role"].(string); got != w {
+			t.Fatalf("第 %d 条角色 = %q, 期望 %q", i, got, w)
+		}
+	}
+}
+
+func TestNormalizeMessageRolesKeepsKnownRoles(t *testing.T) {
+	body := map[string]any{
+		"messages": []any{
+			map[string]any{"role": "system", "content": "a"},
+			map[string]any{"role": "Assistant", "content": "b"},
+			map[string]any{"role": "user", "content": "c"},
+			map[string]any{"role": "tool", "tool_call_id": "x", "content": "d"},
+			"非对象项",
+		},
+	}
+	normalizeMessageRoles(body)
+	msgs := body["messages"].([]any)
+	if got := msgs[0].(map[string]any)["role"]; got != "system" {
+		t.Fatalf("system 不应被改动: %v", got)
+	}
+	if got := msgs[1].(map[string]any)["role"]; got != "Assistant" {
+		t.Fatalf("已知角色大小写不应被改动: %v", got)
+	}
+	if _, ok := msgs[4].(string); !ok {
+		t.Fatalf("非对象消息不应被丢弃")
+	}
+}
+
+func TestOfficeAceChatMapsDeveloperRoleToSystem(t *testing.T) {
+	cred := OAuthCredential{
+		Channel:        ChannelOfficeAce,
+		AccessKeyID:    "AK_OA_DEV_1",
+		ModelAppKey:    "APP_KEY_DEV",
+		ModelAppSecret: "APP_SEC_DEV",
+	}
+	var forwarded map[string]any
+	httpClient := &http.Client{Transport: mockRoundTripper(func(r *http.Request) (*http.Response, error) {
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &forwarded)
+		return mockHTTPResponse(http.StatusOK, `{"choices":[{"message":{"role":"assistant","content":"ok"}}]}`, nil), nil
+	})}
+
+	resp, err := NewOfficeAceClient(httpClient, cred).Chat(
+		context.Background(),
+		"OfficeAce/glm-5.3",
+		[]byte(`{"model":"OfficeAce/glm-5.3","messages":[{"role":"developer","content":"sys"},{"role":"user","content":"hi"}]}`),
+		false,
+		nil,
+	)
+	if err != nil {
+		t.Fatalf("OfficeAce Chat failed: %v", err)
+	}
+	_ = resp.Body.Close()
+
+	msgs, _ := forwarded["messages"].([]any)
+	if len(msgs) != 2 {
+		t.Fatalf("expected 2 forwarded messages, got %#v", forwarded["messages"])
+	}
+	if got := msgs[0].(map[string]any)["role"]; got != "system" {
+		t.Fatalf("expected OfficeAce forwarded developer role mapped to system, got %#v", got)
+	}
+}

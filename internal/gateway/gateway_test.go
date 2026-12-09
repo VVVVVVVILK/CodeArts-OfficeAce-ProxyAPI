@@ -57,12 +57,12 @@ func TestBannerWidthUnder80(t *testing.T) {
 		ReadyOfficeAce: 2,
 		CheckinEnabled: true,
 		CheckinTime:    "08:30",
-		Version:        "v1.0.0",
+		Version:        "v1.1.0",
 	})
 	if !strings.Contains(rendered, "双渠道多账号轮询池 (CodeArts + OfficeAce)") {
 		t.Fatalf("banner missing expected mode text")
 	}
-	if !strings.Contains(rendered, "[ 系统状态 ] 已成功启动 | 作者: VILK | 版本: v1.0.0") {
+	if !strings.Contains(rendered, "[ 系统状态 ] 已成功启动 | 作者: VILK | 版本: v1.1.0") {
 		t.Fatalf("banner missing bottom status line")
 	}
 	lines := strings.Split(rendered, "\n")

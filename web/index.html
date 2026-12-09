@@ -360,7 +360,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
   <div class="status-live">
     <i class="status-dot"></i>
     <span id="liveStatusText">正在连接网关...</span>
-    <span class="tag purple" id="verTag">v1.0.0</span>
+    <span class="tag purple" id="verTag">v1.1.0</span>
   </div>
 </div>
 
@@ -925,7 +925,7 @@ function showAuthGate(mode) {
 async function checkAuthAndBoot() {
   try {
     const st = await api('/admin/auth/status');
-    document.getElementById('verTag').textContent = st.version || 'v1.0.0';
+    document.getElementById('verTag').textContent = st.version || 'v1.1.0';
     if (!st.initialized) { showAuthGate('setup'); return; }
     if (!st.authenticated) { showAuthGate('login'); return; }
     document.getElementById('authOverlay').classList.remove('open');

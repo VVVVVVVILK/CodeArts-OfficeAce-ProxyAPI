@@ -411,6 +411,8 @@ func (c *CodeArtsClient) NormalizeChatRequest(rawBody []byte, modelOverride stri
 
 	aliases := ShortenToolBody(body)
 
+	normalizeMessageRoles(body)
+
 	// 规整 reasoning_effort 与 thinking
 	effort := ""
 	if rawEffort, ok := body["reasoning_effort"].(string); ok {
@@ -479,6 +481,33 @@ func (c *CodeArtsClient) NormalizeChatRequest(rawBody []byte, modelOverride stri
 		AutoStreamOptions: autoStreamOpts,
 		ToolAliases:       aliases,
 	}, nil
+}
+
+// normalizeMessageRoles 规范化 messages 中的角色名，兼容 OpenAI 新规范。
+// 上游仅识别 system / user / assistant / tool，将 developer 降级为 system，
+// 并对空角色按是否携带 tool_call_id 补齐为 tool 或 user。
+func normalizeMessageRoles(body map[string]any) {
+	msgs, ok := body["messages"].([]any)
+	if !ok || len(msgs) == 0 {
+		return
+	}
+	for _, raw := range msgs {
+		msg, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		role, _ := msg["role"].(string)
+		switch strings.ToLower(strings.TrimSpace(role)) {
+		case "developer":
+			msg["role"] = "system"
+		case "":
+			if _, hasToolCall := msg["tool_call_id"]; hasToolCall {
+				msg["role"] = "tool"
+			} else {
+				msg["role"] = "user"
+			}
+		}
+	}
 }
 
 // Chat 发起签名后的 CodeArts 流式对话请求，处理带内续期、429 排队轮询/切号、并发上限与 SSE 首帧预检。

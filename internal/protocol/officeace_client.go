@@ -100,6 +100,7 @@ func (c *OfficeAceClient) Chat(
 	if err := json.Unmarshal(rawBody, &payload); err != nil {
 		return nil, &UpstreamError{HTTPStatus: http.StatusBadRequest, Kind: ErrorKindClient, Message: "对话请求 JSON 解析失败: " + err.Error()}
 	}
+	normalizeMessageRoles(payload)
 	resolvedModel := ""
 	if model != "" {
 		resolvedModel = TrimChannelPrefix(model, ChannelOfficeAce)
