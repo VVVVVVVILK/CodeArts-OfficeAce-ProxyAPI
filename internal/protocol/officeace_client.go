@@ -250,12 +250,21 @@ func (c *OfficeAceClient) Chat(
 
 const officeAceNoPackageHint = "账号未开通体验或正式套餐（OfficeAce.11020604）：请先打开果办（OfficeAce）客户端登录当前账号，在套餐页免费开通「个人体验版」（¥0），开通后回到本面板点击「刷新余额」与「立即签到」即可使用。"
 
+func clipBodySnippet(raw string, maxLen int) string {
+	s := strings.TrimSpace(raw)
+	if len(s) > maxLen {
+		return s[:maxLen] + "..."
+	}
+	return s
+}
+
 func (c *OfficeAceClient) queryTokenRates(ctx context.Context) (map[string]float64, error) {
 	st, text, err := c.doV11(ctx, http.MethodGet, OASubscriptionBase+OATokenRatesPath, nil)
 	if err != nil {
 		return nil, err
 	}
 	if st < 200 || st >= 300 {
+		emitWarn(c.Logger, "OfficeAce", "账号 [%s] 查询计费倍率表异常 HTTP %d，上游响应: %s", c.AccountLabel, st, clipBodySnippet(text, 500))
 		info := parseUpstreamPayload(st, text)
 		if info.isPackageMissing() {
 			return nil, errors.New(officeAceNoPackageHint)
@@ -399,17 +408,17 @@ func (c *OfficeAceClient) QueryUsage(ctx context.Context) (*AccountUsage, error)
 	if err != nil {
 		return nil, err
 	}
-	if st == http.StatusUnauthorized || st == http.StatusForbidden {
-		info := parseUpstreamPayload(st, text)
-		if info.isWAFBlocked() {
-			return nil, &UpstreamError{HTTPStatus: http.StatusServiceUnavailable, Kind: ErrorKindTransient, Code: info.code(), Message: info.summary()}
-		}
-		return nil, &UpstreamError{HTTPStatus: st, Kind: ErrorKindSessionDead, Code: info.code(), Message: info.summary(), SignInDead: true}
-	}
 	if st < 200 || st >= 300 {
+		emitWarn(c.Logger, "OfficeAce", "账号 [%s] 查询订阅余额异常 HTTP %d，上游响应: %s", c.AccountLabel, st, clipBodySnippet(text, 500))
 		info := parseUpstreamPayload(st, text)
 		if info.isPackageMissing() {
 			return nil, errors.New(officeAceNoPackageHint)
+		}
+		if st == http.StatusUnauthorized || st == http.StatusForbidden {
+			if info.isWAFBlocked() {
+				return nil, &UpstreamError{HTTPStatus: http.StatusServiceUnavailable, Kind: ErrorKindTransient, Code: info.code(), Message: info.summary()}
+			}
+			return nil, &UpstreamError{HTTPStatus: st, Kind: ErrorKindSessionDead, Code: info.code(), Message: info.summary(), SignInDead: true}
 		}
 		return nil, errors.New("订阅余额查询失败: " + info.summary())
 	}
@@ -419,21 +428,23 @@ func (c *OfficeAceClient) QueryUsage(ctx context.Context) (*AccountUsage, error)
 			SKUCode string `json:"sku_code"`
 			SKUName string `json:"sku_name"`
 			Quotas  []struct {
-				SKUAttrCode  string  `json:"sku_attr_code"`
-				SKUValue     float64 `json:"sku_value"`
-				CurrentValue float64 `json:"current_value"`
-				ExpiredTime  string  `json:"expired_time"`
+				SKUAttrCode  string `json:"sku_attr_code"`
+				SKUValue     any    `json:"sku_value"`
+				CurrentValue any    `json:"current_value"`
+				ExpiredTime  any    `json:"expired_time"`
 			} `json:"quotas"`
 		} `json:"skus"`
 		BonusSKUs []struct {
-			ActivityName string  `json:"activity_name"`
-			Points       float64 `json:"points"`
-			CurrentValue float64 `json:"current_value"`
-			ExpiredTime  string  `json:"expired_time"`
+			ActivityName string `json:"activity_name"`
+			Points       any    `json:"points"`
+			CurrentValue any    `json:"current_value"`
+			ExpiredTime  any    `json:"expired_time"`
 		} `json:"bonus_skus"`
 	}
-	if json.Unmarshal([]byte(text), &root) != nil {
-		return nil, errors.New("订阅接口返回非 JSON 数据")
+	if err := json.Unmarshal([]byte(text), &root); err != nil {
+		snippet := clipBodySnippet(text, 300)
+		emitError(c.Logger, "OfficeAce", "账号 [%s] 解析订阅余额 JSON 失败: %v（响应片段: %s）", c.AccountLabel, err, snippet)
+		return nil, fmt.Errorf("解析订阅接口响应失败: %w", err)
 	}
 
 	now := time.Now()
@@ -441,17 +452,19 @@ func (c *OfficeAceClient) QueryUsage(ctx context.Context) (*AccountUsage, error)
 	var totalCap, totalUsed float64
 
 	for _, sku := range root.SKUs {
+		skuName := strings.TrimSpace(sku.SKUName)
+		if usage.Plan == "" && skuName != "" {
+			usage.Plan = skuName
+		}
 		isTrial := strings.HasSuffix(sku.SKUCode, ".trial")
 		for _, q := range sku.Quotas {
-			if q.SKUAttrCode != "officeace_points" || q.SKUValue <= 0 {
+			skuVal := asFloat64(q.SKUValue)
+			if q.SKUAttrCode != "officeace_points" || skuVal <= 0 {
 				continue
-			}
-			if usage.Plan == "" && sku.SKUName != "" {
-				usage.Plan = sku.SKUName
 			}
 			expired := false
 			resetsAt := ""
-			if !isTrial && strings.TrimSpace(q.ExpiredTime) != "" {
+			if !isTrial && q.ExpiredTime != nil {
 				if t, ok := ParseTimestamp(q.ExpiredTime); ok {
 					resetsAt = t.Format(time.RFC3339)
 					expired = !t.After(now)
@@ -460,15 +473,15 @@ func (c *OfficeAceClient) QueryUsage(ctx context.Context) (*AccountUsage, error)
 			if expired {
 				continue
 			}
-			used := math.Min(q.SKUValue, math.Max(0, q.CurrentValue))
-			remain := math.Max(0, q.SKUValue-used)
-			totalCap += q.SKUValue
+			used := math.Min(skuVal, math.Max(0, asFloat64(q.CurrentValue)))
+			remain := math.Max(0, skuVal-used)
+			totalCap += skuVal
 			totalUsed += used
 			usage.Buckets = append(usage.Buckets, UsageBucket{
-				Name:        Coalesce(sku.SKUName, "订阅套餐"),
-				Total:       roundTwo(q.SKUValue),
+				Name:        Coalesce(skuName, "订阅套餐"),
+				Total:       roundTwo(skuVal),
 				Remain:      roundTwo(remain),
-				UsedPercent: math.Round(used/q.SKUValue*1000) / 10,
+				UsedPercent: math.Round(used/skuVal*1000) / 10,
 				Unit:        "credits",
 				ResetsAt:    resetsAt,
 			})
@@ -476,12 +489,13 @@ func (c *OfficeAceClient) QueryUsage(ctx context.Context) (*AccountUsage, error)
 	}
 
 	for _, bonus := range root.BonusSKUs {
-		if bonus.Points <= 0 {
+		pts := asFloat64(bonus.Points)
+		if pts <= 0 {
 			continue
 		}
 		expired := false
 		resetsAt := ""
-		if strings.TrimSpace(bonus.ExpiredTime) != "" {
+		if bonus.ExpiredTime != nil {
 			if t, ok := ParseTimestamp(bonus.ExpiredTime); ok {
 				resetsAt = t.Format(time.RFC3339)
 				expired = !t.After(now)
@@ -490,15 +504,15 @@ func (c *OfficeAceClient) QueryUsage(ctx context.Context) (*AccountUsage, error)
 		if expired {
 			continue
 		}
-		used := math.Min(bonus.Points, math.Max(0, bonus.CurrentValue))
-		remain := math.Max(0, bonus.Points-used)
-		totalCap += bonus.Points
+		used := math.Min(pts, math.Max(0, asFloat64(bonus.CurrentValue)))
+		remain := math.Max(0, pts-used)
+		totalCap += pts
 		totalUsed += used
 		usage.Buckets = append(usage.Buckets, UsageBucket{
 			Name:        Coalesce(bonus.ActivityName, "活动赠送"),
-			Total:       roundTwo(bonus.Points),
+			Total:       roundTwo(pts),
 			Remain:      roundTwo(remain),
-			UsedPercent: math.Round(used/bonus.Points*1000) / 10,
+			UsedPercent: math.Round(used/pts*1000) / 10,
 			Unit:        "credits",
 			ResetsAt:    resetsAt,
 		})
@@ -526,6 +540,7 @@ func (c *OfficeAceClient) Checkin(ctx context.Context) CheckinOutcome {
 	}
 	info := parseUpstreamPayload(st, text)
 	if st < 200 || st >= 300 {
+		emitWarn(c.Logger, "OfficeAce", "账号 [%s] 每日签到异常 HTTP %d，上游响应: %s", c.AccountLabel, st, clipBodySnippet(text, 500))
 		if info.isPackageMissing() {
 			return CheckinOutcome{
 				Status:    "ineligible",
@@ -541,8 +556,8 @@ func (c *OfficeAceClient) Checkin(ctx context.Context) CheckinOutcome {
 	}
 	var reply struct {
 		BonusSKUs []struct {
-			ActivityName string  `json:"activity_name"`
-			Points       float64 `json:"points"`
+			ActivityName string `json:"activity_name"`
+			Points       any    `json:"points"`
 		} `json:"bonus_skus"`
 	}
 	if json.Unmarshal([]byte(text), &reply) != nil {
@@ -554,8 +569,9 @@ func (c *OfficeAceClient) Checkin(ctx context.Context) CheckinOutcome {
 	var sum float64
 	parts := make([]string, 0, len(reply.BonusSKUs))
 	for _, s := range reply.BonusSKUs {
-		sum += s.Points
-		parts = append(parts, fmt.Sprintf("%s +%.0f", Coalesce(s.ActivityName, "活动奖励"), s.Points))
+		pts := asFloat64(s.Points)
+		sum += pts
+		parts = append(parts, fmt.Sprintf("%s +%.0f", Coalesce(s.ActivityName, "活动奖励"), pts))
 	}
 	return CheckinOutcome{
 		Status:  "claimed",

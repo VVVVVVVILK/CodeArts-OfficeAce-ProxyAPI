@@ -512,10 +512,11 @@ func (e *Engine) RefreshAccountBalanceWithTrigger(ctx context.Context, id, trigg
 	cred := acc.Cred.ToOAuthCredential()
 
 	fetch := func(c protocol.OAuthCredential) (*protocol.AccountUsage, error) {
+		opts := protocol.ChatOptions{Logger: e.logger, AccountLabel: acc.Cred.DisplayLabel()}
 		if c.Channel == protocol.ChannelOfficeAce {
-			return protocol.NewOfficeAceClient(client, c).QueryUsage(ctx)
+			return protocol.NewOfficeAceClient(client, c, opts).QueryUsage(ctx)
 		}
-		return protocol.NewCodeArtsClient(client, c, nil).QueryUsage(ctx)
+		return protocol.NewCodeArtsClient(client, c, nil, opts).QueryUsage(ctx)
 	}
 
 	usage, err := fetch(cred)
@@ -597,10 +598,11 @@ func (e *Engine) CheckinAccount(ctx context.Context, id, trigger string) Checkin
 
 	client := e.httpFac.Client(30 * time.Second)
 	doCheckin := func(c protocol.OAuthCredential) protocol.CheckinOutcome {
+		opts := protocol.ChatOptions{Logger: e.logger, AccountLabel: acc.Cred.DisplayLabel()}
 		if c.Channel == protocol.ChannelOfficeAce {
-			return protocol.NewOfficeAceClient(client, c).Checkin(ctx)
+			return protocol.NewOfficeAceClient(client, c, opts).Checkin(ctx)
 		}
-		return protocol.NewCodeArtsClient(client, c, nil).Checkin(ctx)
+		return protocol.NewCodeArtsClient(client, c, nil, opts).Checkin(ctx)
 	}
 
 	cred := acc.Cred.ToOAuthCredential()

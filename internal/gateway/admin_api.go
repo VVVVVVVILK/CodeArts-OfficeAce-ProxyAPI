@@ -352,7 +352,7 @@ func (s *Server) handleAdminBatchAccounts(w http.ResponseWriter, r *http.Request
 func (s *Server) handleAdminRefreshToken(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSpace(r.PathValue("id"))
 	if _, err := s.scheduler.RefreshAccountToken(r.Context(), id); err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"message": "Token 续期成功并已写回磁盘"})
@@ -362,7 +362,7 @@ func (s *Server) handleAdminRefreshBalance(w http.ResponseWriter, r *http.Reques
 	id := strings.TrimSpace(r.PathValue("id"))
 	usage, err := s.scheduler.RefreshAccountBalanceWithTrigger(r.Context(), id, "manual")
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{

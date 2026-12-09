@@ -350,3 +350,96 @@ func TestOfficeAceTransientRenewAndUnavailableModels(t *testing.T) {
 		t.Fatalf("transient STS renew error must NOT mark OfficeAce SignInDead, got %+v", uerr)
 	}
 }
+
+func TestOfficeAceQueryUsageStringNumbersAndBonusOnly(t *testing.T) {
+	cred := OAuthCredential{
+		Channel:         ChannelOfficeAce,
+		AccessKeyID:     "AK_OA_USAGE_1",
+		SecretAccessKey: "SK_OA_USAGE_1",
+		SecurityToken:   "ST_OA_USAGE_1",
+	}
+
+	futureExpiry := time.Now().Add(30 * 24 * time.Hour).UTC().Format(time.RFC3339)
+	subResp := `{
+		"skus": [
+			{
+				"sku_code": "officeace.personal.trial",
+				"sku_name": "个人体验版",
+				"quotas": [
+					{"sku_attr_code": "workspace_count", "sku_value": "2", "current_value": "0", "expired_time": ""},
+					{"sku_attr_code": "storage_mb", "sku_value": "200", "current_value": "12", "expired_time": ""}
+				]
+			}
+		],
+		"bonus_skus": [
+			{"activity_name": "新人体验赠送", "points": "300", "current_value": "1.2229522633744858", "expired_time": "` + futureExpiry + `"},
+			{"activity_name": "每日签到有礼", "points": "50", "current_value": "0", "expired_time": "` + futureExpiry + `"}
+		]
+	}`
+
+	httpClient := &http.Client{Transport: mockRoundTripper(func(r *http.Request) (*http.Response, error) {
+		if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, OASubscriptionPath) {
+			return mockHTTPResponse(http.StatusOK, subResp, nil), nil
+		}
+		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, OABonusClaimPath) {
+			return mockHTTPResponse(http.StatusOK, `{"bonus_skus":[{"activity_name":"每日签到有礼","points":"50"}]}`, nil), nil
+		}
+		return mockHTTPResponse(http.StatusNotFound, `{}`, nil), nil
+	})}
+
+	oa := NewOfficeAceClient(httpClient, cred)
+	usage, err := oa.QueryUsage(context.Background())
+	if err != nil {
+		t.Fatalf("QueryUsage failed on string numeric fields: %v", err)
+	}
+	if usage.Plan != "个人体验版" {
+		t.Fatalf("expected Plan=个人体验版, got %q", usage.Plan)
+	}
+	if usage.TotalCredit != 350 {
+		t.Fatalf("expected TotalCredit=350, got %.2f", usage.TotalCredit)
+	}
+	if usage.RemainCredit != 348.78 {
+		t.Fatalf("expected RemainCredit=348.78, got %.2f", usage.RemainCredit)
+	}
+	if len(usage.Buckets) != 2 {
+		t.Fatalf("expected 2 bonus buckets, got %d", len(usage.Buckets))
+	}
+
+	// 同时验证签到响应中 points 为字符串也能正确解析
+	checkin := oa.Checkin(context.Background())
+	if checkin.Status != "claimed" || checkin.Credit != 50 {
+		t.Fatalf("expected checkin claimed +50 for string points, got %+v", checkin)
+	}
+
+	// 兼容纯数字 JSON 响应
+	numClient := &http.Client{Transport: mockRoundTripper(func(r *http.Request) (*http.Response, error) {
+		return mockHTTPResponse(http.StatusOK, `{
+			"skus": [{
+				"sku_code": "officeace.pro",
+				"sku_name": "专业版",
+				"quotas": [{"sku_attr_code": "officeace_points", "sku_value": 100, "current_value": 25.5, "expired_time": "`+futureExpiry+`"}]
+			}],
+			"bonus_skus": [{"activity_name": "活动", "points": 50, "current_value": 10, "expired_time": "`+futureExpiry+`"}]
+		}`, nil), nil
+	})}
+	usageNum, err := NewOfficeAceClient(numClient, cred).QueryUsage(context.Background())
+	if err != nil {
+		t.Fatalf("QueryUsage failed on numeric fields: %v", err)
+	}
+	if usageNum.Plan != "专业版" || usageNum.TotalCredit != 150 || usageNum.RemainCredit != 114.5 {
+		t.Fatalf("unexpected numeric usage: %+v", usageNum)
+	}
+
+	// 403 OfficeAce.11020604 应返回套餐开通指引而非误标 SignInDead
+	noPkgClient := &http.Client{Transport: mockRoundTripper(func(r *http.Request) (*http.Response, error) {
+		return mockHTTPResponse(http.StatusForbidden, `{"error_code":"OfficeAce.11020604","error_msg":"未订购套餐"}`, nil), nil
+	})}
+	_, err = NewOfficeAceClient(noPkgClient, cred).QueryUsage(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "OfficeAce.11020604") {
+		t.Fatalf("expected OfficeAce.11020604 hint, got %v", err)
+	}
+	var uerr *UpstreamError
+	if errors.As(err, &uerr) && uerr.SignInDead {
+		t.Fatalf("OfficeAce.11020604 must not mark SignInDead")
+	}
+}
