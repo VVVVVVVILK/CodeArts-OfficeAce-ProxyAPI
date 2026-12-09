@@ -323,12 +323,97 @@ tr:hover td{background:rgba(183,160,255,.06)}
   .grid-3{grid-template-columns:1fr}
   .grid-2,.acc-grid{grid-template-columns:1fr}
 }
-@media(max-width:600px){
-  .wrap{width:calc(100% - 22px)}
-  .acc-metrics,.form-grid{grid-template-columns:1fr}
-  .navlinks{width:100%}
-  .brand{font-size:12px}
+
+/* Global overflow protection */
+html,body{max-width:100%;overflow-x:hidden}
+.wrap,.main,.page,.window,.window-body,.grid-3,.grid-2,.acc-grid,.acc-card,.acc-card-body,.form-grid,.field,.toolbar,.actions{
+  min-width:0;max-width:100%;
 }
+.mono-box,.mono-box span,code,.log-line,.acc-card-title,.stat-row span,.oauth-box,.acc-err{
+  word-break:break-all;overflow-wrap:anywhere;
+}
+.check-row{flex-wrap:wrap}
+.check-row input[type=checkbox]{flex-shrink:0}
+.modal-close{
+  min-width:32px;min-height:30px;padding:4px 9px;justify-content:center;
+  font-size:15px;line-height:1;font-weight:900;flex-shrink:0;
+  background:var(--window);color:var(--text);border:2px solid var(--pink);
+  box-shadow:2px 2px 0 var(--ink);
+}
+.light .modal-close{background:#fff7df;color:#171629;border-color:#c4336d}
+
+/* Mobile bottom nav & utility bar (hidden on desktop > 768px) */
+.mobile-nav{
+  display:none;
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  background:var(--window);border-top:2px solid var(--line);
+  padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px));
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
+  box-shadow:0 -4px 12px rgba(13,12,22,.35);
+}
+.mobile-nav button{
+  border:2px solid transparent;background:transparent;color:var(--muted);
+  padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-size:10px;font-weight:900;line-height:1.1;min-width:0;transition:.12s;
+}
+.mobile-nav button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.mobile-nav button.active{
+  background:var(--purple);color:var(--ink);border-color:var(--ink);
+  box-shadow:2px 2px 0 var(--pink);
+}
+.mobile-util-window{display:none}
+
+@media(max-width:768px){
+  .header{display:none !important}
+  .footer{display:none !important}
+  .subbar{padding:10px 0 4px;gap:8px}
+  .subbar .terminal-tag{display:none}
+  .status-live{width:100%;justify-content:space-between;font-size:11px;line-height:1.45}
+  .wrap{width:calc(100% - 20px)}
+  .main{padding:8px 0 calc(84px + env(safe-area-inset-bottom,0px))}
+  .mobile-nav{display:grid}
+  .mobile-util-window{display:block}
+  .section-head{margin-bottom:12px;gap:10px}
+  .section-head h2{font-size:22px}
+  .section-head p{font-size:11px;line-height:1.45}
+  .window{box-shadow:4px 4px 0 var(--shadow);margin-bottom:14px}
+  .window-body{padding:12px}
+  .acc-metrics,.form-grid{grid-template-columns:1fr}
+  .acc-card{box-shadow:4px 4px 0 var(--shadow)}
+  .acc-card-body{padding:12px}
+  .toolbar{gap:8px;margin-bottom:12px}
+  .filters{gap:6px;width:100%}
+  .filter{padding:6px 9px;font-size:11px}
+  .actions{gap:8px}
+  .pixel-btn{padding:8px 11px;font-size:11px;box-shadow:3px 3px 0 var(--purple);white-space:normal;text-align:center}
+  .pixel-btn.sm{padding:6px 9px;font-size:10px}
+  .mono-box{display:flex;width:100%;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:8px 10px;font-size:11px}
+  .mono-box span:not(.tag){flex:1 1 100%;order:2;margin-top:4px;font-size:11px}
+  .mono-box button{order:1}
+  .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  th,td{padding:7px 8px;font-size:11px}
+  .term-box{height:380px;padding:10px;font-size:10.5px}
+  .log-line{flex-wrap:wrap;gap:4px 6px}
+  .log-lv{width:auto}
+  .overlay{padding:10px}
+  .modal{width:100%;max-width:100%;max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0}
+  .modal .window-bar{position:sticky;top:0;z-index:3}
+  .tabs{flex-wrap:wrap}
+  .tab-btn{flex:1 1 auto;text-align:center}
+  .toast-box{left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));max-width:none}
+  .toast{width:100%;word-break:break-word}
+}
+
+/* Android WebView native app container (even on tablets/landscape) */
+body.android-app .header,
+body.android-app .footer,
+body.android-app .subbar .terminal-tag{display:none !important}
+body.android-app .mobile-nav{display:grid}
+body.android-app .mobile-util-window{display:block}
+body.android-app .main{padding-top:8px;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.android-app .toast-box{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+body.android-app .modal{max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body.android-app .modal .window-bar{position:sticky;top:0;z-index:3}
 </style>
 </head>
 <body>
@@ -503,7 +588,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
     <div class="window">
       <div class="window-bar"><span>生成新的 API Key</span><div class="window-controls"><i></i><i></i><i></i></div></div>
       <div class="window-body" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-        <div class="field" style="flex:1;min-width:220px;margin:0">
+        <div class="field" style="flex:1;min-width:0;margin:0">
           <label>密钥备注名称</label>
           <input class="input" id="newKeyName" placeholder="例如：Claude Code / Cursor / 个人使用">
         </div>
@@ -590,7 +675,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
           </div>
           <div class="field">
             <label>每日自动签到（北京时间）</label>
-            <div style="display:flex;gap:12px;align-items:center;padding-top:6px">
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:6px">
               <label class="check-row"><input type="checkbox" id="setCheckinEnabled"> 开启自动签到</label>
               <input class="input" style="width:120px" id="setCheckinTime" placeholder="08:30">
             </div>
@@ -606,8 +691,46 @@ tr:hover td{background:rgba(183,160,255,.06)}
         </div>
       </div>
     </div>
+
+    <div class="window mobile-util-window">
+      <div class="window-bar"><span>外观与账号安全</span><div class="window-controls"><i></i><i></i><i></i></div></div>
+      <div class="window-body">
+        <div class="actions">
+          <button class="pixel-btn alt" id="themeToggleMobile" onclick="toggleThemeMode()">☀ 浅色模式</button>
+          <button class="pixel-btn purple" onclick="openPasswordModal()">修改密码</button>
+          <button class="pixel-btn pink" onclick="doLogout()">退出登录</button>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
+
+<nav class="mobile-nav" id="mobileNav" aria-label="底部导航">
+  <button data-tab="overview" class="active" onclick="switchTab('overview')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    <span>概览</span>
+  </button>
+  <button data-tab="accounts" onclick="switchTab('accounts')">
+    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>账号</span>
+  </button>
+  <button data-tab="models" onclick="switchTab('models')">
+    <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+    <span>模型</span>
+  </button>
+  <button data-tab="keys" onclick="switchTab('keys')">
+    <svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+    <span>密钥</span>
+  </button>
+  <button data-tab="logs" onclick="switchTab('logs')">
+    <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+    <span>日志</span>
+  </button>
+  <button data-tab="settings" onclick="switchTab('settings')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>设置</span>
+  </button>
+</nav>
 
 <footer class="wrap footer">
   <span>© 2026 CodeArts / OfficeAce ProxyAPI · 作者：VILK</span>
@@ -638,7 +761,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
 <!-- 修改密码弹窗 -->
 <div class="overlay" id="passwdOverlay">
   <div class="window modal sm">
-    <div class="window-bar"><span>修改管理密码</span><button class="pixel-btn sm alt" onclick="closeModal('passwdOverlay')">×</button></div>
+    <div class="window-bar"><span>修改管理密码</span><button class="pixel-btn sm modal-close" aria-label="关闭" onclick="closeModal('passwdOverlay')">×</button></div>
     <div class="window-body">
       <div class="field"><label>当前管理密码</label><input class="input" type="password" id="oldPwd" placeholder="输入当前密码"></div>
       <div class="field"><label>新管理密码（至少 4 位）</label><input class="input" type="password" id="newPwd" placeholder="输入新密码"></div>
@@ -653,7 +776,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
 <!-- 添加账号弹窗 -->
 <div class="overlay" id="addAccOverlay">
   <div class="window modal">
-    <div class="window-bar"><span>添加账号</span><button class="pixel-btn sm alt" onclick="closeAddAccountModal()">×</button></div>
+    <div class="window-bar"><span>添加账号</span><button class="pixel-btn sm modal-close" aria-label="关闭" onclick="closeAddAccountModal()">×</button></div>
     <div class="window-body">
       <div class="tabs">
         <button class="tab-btn active" id="tabBtnOAuth" onclick="switchAddMode('oauth')">OAuth 授权登录（推荐）</button>
@@ -684,7 +807,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
             </div>
             <div style="margin-bottom:10px;color:var(--muted)" id="oauthPortHint"></div>
             <div class="actions" style="margin-bottom:10px">
-              <a class="pixel-btn sm" id="oauthOpenLink" href="#" target="_blank" rel="noopener">打开华为云登录页 ↗</a>
+              <a class="pixel-btn sm" id="oauthOpenLink" href="#" target="_blank" rel="noopener" onclick="return openOAuthExternal(event)">打开华为云登录页 ↗</a>
               <button class="pixel-btn sm alt" onclick="copyOAuthLink()">复制登录链接</button>
             </div>
             <div style="margin-top:10px;padding-top:10px;border-top:2px dashed var(--line)">
@@ -694,7 +817,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
                 <div>3. 若未自动完成添加，<strong>直接复制浏览器地址栏中的完整链接</strong>，粘贴到下方输入框并点击 <strong>「提交回调」</strong> 即可完成账号添加。</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <input class="input" id="oauthManualUrl" style="flex:1;min-width:240px" placeholder="请粘贴跳转后浏览器地址栏的完整链接（http://127.0.0.1:xxxxx/oauth/callback?code=...）">
+                <input class="input" id="oauthManualUrl" style="flex:1;min-width:0" placeholder="请粘贴跳转后浏览器地址栏的完整链接（http://127.0.0.1:xxxxx/oauth/callback?code=...）">
                 <button class="pixel-btn sm purple" onclick="submitManualOAuth()">提交回调</button>
               </div>
             </div>
@@ -734,7 +857,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
 <!-- 导入 / 导出弹窗 -->
 <div class="overlay" id="transferOverlay">
   <div class="window modal">
-    <div class="window-bar"><span>导入 / 导出账号</span><button class="pixel-btn sm alt" onclick="closeModal('transferOverlay')">×</button></div>
+    <div class="window-bar"><span>导入 / 导出账号</span><button class="pixel-btn sm modal-close" aria-label="关闭" onclick="closeModal('transferOverlay')">×</button></div>
     <div class="window-body">
       <div style="margin-bottom:18px;padding-bottom:14px;border-bottom:2px dashed var(--line)">
         <div style="font-size:12px;font-weight:900;margin-bottom:10px;color:var(--mint)">&gt; 导出账号备份包（JSON）</div>
@@ -771,7 +894,7 @@ tr:hover td{background:rgba(183,160,255,.06)}
 <!-- 积分变动流水弹窗 -->
 <div class="overlay" id="historyOverlay">
   <div class="window modal">
-    <div class="window-bar"><span id="histTitle">积分变动流水</span><button class="pixel-btn sm alt" onclick="closeModal('historyOverlay')">×</button></div>
+    <div class="window-bar"><span id="histTitle">积分变动流水</span><button class="pixel-btn sm modal-close" aria-label="关闭" onclick="closeModal('historyOverlay')">×</button></div>
     <div class="window-body">
       <div class="toolbar" style="margin-bottom:12px">
         <span id="histMeta" class="tag mint">当前余额：--</span>
@@ -800,16 +923,29 @@ const state = {
   logPollTimer: null,
 };
 
+// ---- Android WebView 环境检测 ----
+const isAndroidApp = typeof window.CodeArtsAndroid !== 'undefined' && window.CodeArtsAndroid !== null;
+if (isAndroidApp) {
+  document.documentElement.classList.add('android-app');
+  document.body.classList.add('android-app');
+}
+
 // ---- 主题切换与持久化 ----
 const themeBtn = document.getElementById('themeToggle');
+const themeBtnMobile = document.getElementById('themeToggleMobile');
 function applyTheme(mode) {
   const isLight = mode === 'light';
   document.body.classList.toggle('light', isLight);
-  themeBtn.textContent = isLight ? '☾ 深色模式' : '☀ 浅色模式';
+  const label = isLight ? '☾ 深色模式' : '☀ 浅色模式';
+  if (themeBtn) themeBtn.textContent = label;
+  if (themeBtnMobile) themeBtnMobile.textContent = label;
   localStorage.setItem('codeace_theme', isLight ? 'light' : 'dark');
 }
+function toggleThemeMode() {
+  applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
+}
 applyTheme(localStorage.getItem('codeace_theme') || 'dark');
-themeBtn.onclick = () => applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
+if (themeBtn) themeBtn.onclick = toggleThemeMode;
 
 // ---- 提示与通用格式化工具 ----
 function toast(msg, type = 'ok') {
@@ -877,11 +1013,38 @@ async function api(path, opts = {}) {
 
 function copyText(text, label = '已复制') {
   const doneMsg = label === '已复制' ? '已复制' : `已复制：${label}`;
+  if (window.CodeArtsAndroid && typeof window.CodeArtsAndroid.copyText === 'function') {
+    try {
+      window.CodeArtsAndroid.copyText(String(text));
+      toast(doneMsg);
+      return;
+    } catch {}
+  }
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(text).then(() => toast(doneMsg)).catch(() => fallbackCopy(text, doneMsg));
   } else {
     fallbackCopy(text, doneMsg);
   }
+}
+
+function openExternalURL(url) {
+  if (!url) return;
+  if (window.CodeArtsAndroid && typeof window.CodeArtsAndroid.openExternalUrl === 'function') {
+    try {
+      window.CodeArtsAndroid.openExternalUrl(String(url));
+      return;
+    } catch {}
+  }
+  window.open(url, '_blank', 'noopener');
+}
+
+function openOAuthExternal(ev) {
+  if (window.CodeArtsAndroid && typeof window.CodeArtsAndroid.openExternalUrl === 'function' && state.oauthLoginUrl) {
+    if (ev) ev.preventDefault();
+    openExternalURL(state.oauthLoginUrl);
+    return false;
+  }
+  return true;
 }
 function fallbackCopy(text, msg) {
   const ta = document.createElement('textarea');
@@ -1000,9 +1163,10 @@ document.querySelectorAll('#navLinks button').forEach(btn => {
 
 function switchTab(tab) {
   state.tab = tab;
-  document.querySelectorAll('#navLinks button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('#navLinks button, #mobileNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
   if (state.logPollTimer) { clearInterval(state.logPollTimer); state.logPollTimer = null; }
+  window.scrollTo({ top: 0, behavior: 'instant' });
   loadCurrentTab();
 }
 
@@ -1332,7 +1496,7 @@ async function startOAuthLogin() {
     document.getElementById('oauthOpenLink').href = r.login_url;
     document.getElementById('oauthPollStatus').textContent = '正在等待浏览器授权回调...';
     document.getElementById('oauthPortHint').textContent = `本地回调监听地址：http://127.0.0.1:${r.port}/oauth/callback · 过期时间：${r.expires_at}`;
-    window.open(r.login_url, '_blank', 'noopener');
+    openExternalURL(r.login_url);
     state.oauthPollTimer = setInterval(pollOAuthStatus, 2000);
     toast('已生成授权链接，请在浏览器完成华为云登录');
   } catch (e) { toast(e.message, 'err'); }

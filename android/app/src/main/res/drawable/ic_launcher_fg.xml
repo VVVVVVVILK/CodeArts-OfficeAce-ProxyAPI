@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pixel shadow block -->
+    <path
+        android:fillColor="#FF91BD"
+        android:pathData="M42,42h34v34h-34z" />
+    <!-- Main mint pixel emblem -->
+    <path
+        android:fillColor="#A8F0C6"
+        android:pathData="M32,32h34v34h-34z" />
+    <!-- Inner terminal chevron -->
+    <path
+        android:fillColor="#171629"
+        android:pathData="M41,41h6v6h-6zM47,47h6v6h-6zM41,53h6v6h-6zM53,53h8v6h-8z" />
+</vector>
